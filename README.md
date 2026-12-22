@@ -4,16 +4,21 @@
 
 # RadioBlock for Home Assistant
 
-**Ad-free web radio in Home Assistant: see what every RadioBlock station plays, which song replaces the ads, and steer the stations – with song covers, three dashboard cards and no YAML needed.**
+**Connects Home Assistant to your RadioBlock server: see what every station plays, which song replaces the ads, and steer the stations – with song covers, three dashboard cards and no YAML needed.**
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/Pfillip/HA-RadioBlock)](https://github.com/Pfillip/HA-RadioBlock/releases/latest)
 [![Validate](https://github.com/Pfillip/HA-RadioBlock/actions/workflows/validate.yml/badge.svg)](https://github.com/Pfillip/HA-RadioBlock/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/github/license/Pfillip/HA-RadioBlock)](LICENSE)
 
-[Installation](#installation) · [Setup](#setup) · [Cards](#cards) · [Entities](#entities) · [Troubleshooting](#troubleshooting)
+[Requirements](#requirements) · [Installation](#installation) · [Setup](#setup) · [Cards](#cards) · [Entities](#entities) · [Troubleshooting](#troubleshooting)
 
 </div>
+
+> [!IMPORTANT]
+> **This integration does not filter any ads itself.** It only connects Home Assistant to a **RadioBlock server**, which you
+> install and run **separately** in your network (for example with Docker on a home server). Without a running RadioBlock
+> server there is nothing to connect to: the integration cannot be set up and the cards stay empty.
 
 <table>
   <tr>
@@ -36,9 +41,19 @@
 
 <sub>All pictures use simulated stations and songs; the covers are drawn for the pictures.</sub>
 
-## What is RadioBlock?
+## Requirements
 
-RadioBlock is a server for your home network that takes web radio streams, detects the ads (station markers, recognised spots, an AI that learns from your reports) and replaces them with music. You listen to its streams on any player – Sonos, HomePods, VLC, Home Assistant. This integration brings RadioBlock into Home Assistant; it needs a running RadioBlock server.
+| You need | |
+|---|---|
+| **A RadioBlock server** | A separate application, **not part of this repository and not installed by it**. It runs on its own computer or container in your network and does the actual work. |
+| Home Assistant | 2025.1 or later, able to reach the RadioBlock web interface (host and port) in your network |
+| An API key | Only if your RadioBlock is protected |
+
+### What RadioBlock is – and what this integration is
+
+**RadioBlock** is a server for your home network that takes web radio streams, detects the ads (station markers, recognised spots, an AI that learns from your reports) and replaces them with music. You listen to its streams on any player – Sonos, HomePods, VLC, Home Assistant.
+
+**This integration** is only the bridge: it reads from RadioBlock what is happening and sends your commands (filter, report an ad, rating) back to it. Everything else – the streams, the ad detection, the replacement music, the covers – comes from the RadioBlock server.
 
 ## Features
 
@@ -71,10 +86,12 @@ Or by hand: Marketplace (or HACS) → ⋮ → **Custom repositories** → add `h
 
 </details>
 
-Requires Home Assistant 2025.1 or later and a RadioBlock server in your network.
+Requires Home Assistant 2025.1 or later and a **RadioBlock server that already runs in your network** – see [Requirements](#requirements).
 <!-- ha-marketplace:exclude-end -->
 
 ## Setup
+
+First make sure your RadioBlock server runs and its web interface opens in a browser. Then:
 
 **Settings → Devices & services → Add integration → RadioBlock**
 
@@ -184,7 +201,7 @@ Home Assistant asks RadioBlock every 5 seconds for all stations (`GET /api/stati
 - **"Custom element doesn't exist: radioblock-…-card".** The cards come with the integration and load once RadioBlock is added under *Devices & services*. Reload the browser page (or restart the Home Assistant app) once after installing or updating; they are also listed under **Settings → Dashboards → Resources**.
 - **The cards still look like the old version after an update.** Reload the page with an empty cache, or restart the Home Assistant app.
 - **"Last decision" or the cover stay empty.** Your RadioBlock server is older than these features; the rest works. Home Assistant asks again every 10 minutes, so after an update they appear by themselves.
-- **"RadioBlock cannot be reached".** Check host and port: the RadioBlock web interface must open at `http://<host>:<port>` from the Home Assistant machine.
+- **"RadioBlock cannot be reached".** The integration needs a RadioBlock server that already runs – it does not bring one along. Check host and port: the RadioBlock web interface must open at `http://<host>:<port>` from the Home Assistant machine.
 - **"The API key is wrong".** Create a new key in RadioBlock → Access and enter it under **Configure**.
 
 <!-- ha-marketplace:exclude-start -->
