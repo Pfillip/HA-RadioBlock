@@ -9,10 +9,11 @@ import time
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .api import RadioBlockApi, RadioBlockAuthError, RadioBlockError
-from .const import DOMAIN, SCAN_INTERVAL_STATIONS, SCAN_INTERVAL_SUMMARY
+from .api import RadioBlockApi, RadioBlockAuthError, RadioBlockError, RadioBlockMissing
+from .const import DOMAIN, SCAN_INTERVAL_PARTY, SCAN_INTERVAL_SPEAKERS, SCAN_INTERVAL_STATIONS, SCAN_INTERVAL_SUMMARY
 
 _LOGGER = logging.getLogger(__name__)
 DECISIONS_RETRY = 600   # seconds
@@ -65,3 +66,70 @@ class SummaryCoordinator(DataUpdateCoordinator[dict]):
             raise ConfigEntryAuthFailed(str(err)) from err
         except RadioBlockError as err:
             raise UpdateFailed(str(err)) from err
+
+
+class PartyCoordinator(DataUpdateCoordinator[dict | None]):
+    """The party stream from /api/party; None while RadioBlock has no party mode."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: RadioBlockApi) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} party",
+                         update_interval=timedelta(seconds=SCAN_INTERVAL_PARTY))
+        self.api = api
+
+    async def _async_update_data(self) -> dict | None:
+        try:
+            data = await self.api.party()
+        except RadioBlockAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except RadioBlockMissing:
+            return None
+        except RadioBlockError as err:
+            raise UpdateFailed(str(err)) from err
+        if isinstance(data, dict):
+            data["_at"] = time.time()          # when "pos" was true: the card moves the bar on from here
+        return data if isinstance(data, dict) else None
+
+
+class SpeakersCoordinator(DataUpdateCoordinator[dict | None]):
+    """Sonos and AirPlay speakers with their Sonos groups; None while RadioBlock has no speaker service.
+
+    Each look asks every speaker on the network, so it runs only every 30 s and right after a command.
+    With "play only" (quiet) RadioBlock asks no speaker and groups are not known."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: RadioBlockApi) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} speakers",
+                         update_interval=timedelta(seconds=SCAN_INTERVAL_SPEAKERS))
+        self.api = api
+        self._later = None
+
+    async def _async_update_data(self) -> dict | None:
+        try:
+            data = await self.api.speakers()
+            groups = [] if data.get("quiet") else await self.api.speaker_groups()
+        except RadioBlockAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except RadioBlockMissing:
+            return None
+        except RadioBlockError as err:
+            raise UpdateFailed(str(err)) from err
+        speakers = {s["id"]: s for s in data.get("speakers") or [] if isinstance(s, dict) and s.get("id")}
+        group_of = {m["id"]: g for g in groups for m in g.get("members") or []}
+        return {"speakers": speakers, "groups": groups, "group_of": group_of,
+                "stations": data.get("stations") or [], "quiet": bool(data.get("quiet"))}
+
+    async def after_command(self) -> None:
+        """Look again now, and once more a few seconds later: Sonos takes a moment to start or to regroup."""
+        await self.async_request_refresh()
+        if self._later:
+            self._later()
+
+        async def again(_now) -> None:
+            self._later = None
+            await self.async_refresh()
+
+        self._later = async_call_later(self.hass, 4, again)
+
+    def cancel_later(self) -> None:
+        if self._later:
+            self._later()
+            self._later = None

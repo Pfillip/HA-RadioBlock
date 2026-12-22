@@ -1,7 +1,8 @@
-"""Buttons: report an ad now, report its end."""
+"""Buttons: report an ad now, report its end; next party song; search speakers again."""
 from __future__ import annotations
 
 from homeassistant.components.button import ButtonEntity
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -9,7 +10,7 @@ from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from . import RadioBlockConfigEntry
 from .api import RadioBlockError
 from .const import DOMAIN
-from .entity import StationEntity, track_stations
+from .entity import PartyEntity, SpeakersHubEntity, StationEntity, api_call, track_stations
 
 
 class AdButton(StationEntity, ButtonEntity):
@@ -33,3 +34,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, a
         AdButton(c, sid, "ad_start", "mdi:bullhorn"),
         AdButton(c, sid, "ad_end", "mdi:bullhorn-variant-outline"),
     ])
+    if entry.runtime_data.party.data is not None:
+        async_add_entities([PartySkipButton(entry.runtime_data.party)])
+    if entry.runtime_data.speakers.data is not None:
+        async_add_entities([DiscoverButton(entry.runtime_data.speakers)])
+
+
+class PartySkipButton(PartyEntity, ButtonEntity):
+    _attr_icon = "mdi:skip-next"
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "party_skip")
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.party.get("running"))
+
+    async def async_press(self) -> None:
+        await api_call(self.coordinator.api.party_skip())
+        await self.coordinator.async_request_refresh()
+
+
+class DiscoverButton(SpeakersHubEntity, ButtonEntity):
+    """Search the network for speakers again."""
+    _attr_icon = "mdi:refresh"
+    _attr_entity_category = EntityCategory.CONFIG
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "speakers_discover")
+
+    async def async_press(self) -> None:
+        await api_call(self.coordinator.api.speakers_discover())
+        await self.coordinator.after_command()

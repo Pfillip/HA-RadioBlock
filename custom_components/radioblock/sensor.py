@@ -1,4 +1,4 @@
-"""Sensors: state, what you hear, replacement, lead time; today's numbers on the hub."""
+"""Sensors: state, what you hear, replacement, lead time; today's numbers on the hub; the party's song."""
 from __future__ import annotations
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorStateClass
@@ -9,7 +9,7 @@ from homeassistant.util import dt as dt_util
 
 from . import RadioBlockConfigEntry
 from .const import API_TO_RATING, STATES
-from .entity import HubEntity, StationEntity, track_stations
+from .entity import HubEntity, PartyEntity, StationEntity, track_stations
 
 
 class StateSensor(StationEntity, SensorEntity):
@@ -147,6 +147,44 @@ class HubSensor(HubEntity, SensorEntity):
             return None
 
 
+def _wish(w: dict) -> dict:
+    return {"id": w.get("wid"), "title": w.get("title"), "name": w.get("name") or None}
+
+
+class PartyNowSensor(PartyEntity, SensorEntity):
+    """The party's song now ("ARTIST - TITLE"); the next one, wishes and the timer in the attributes."""
+    _attr_icon = "mdi:music-note"
+    _unrecorded_attributes = frozenset({"position", "position_at", "queue", "pending", "history", "next", "next_bpm"})
+
+    def __init__(self, coordinator):
+        super().__init__(coordinator, "party_now")
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.party.get("running"))
+
+    @property
+    def native_value(self):
+        now = self.party.get("now") or {}
+        return (now.get("title") or "")[:255] or None
+
+    @property
+    def extra_state_attributes(self):
+        p, now, nxt, s = self.party, self.party.get("now") or {}, self.party.get("next") or {}, self.settings
+        at = p.get("_at")
+        return {
+            "bpm": now.get("bpm"), "tempo": round((now.get("factor") or 1) * 100 - 100, 1),
+            "position": now.get("pos"), "position_at": dt_util.utc_from_timestamp(at).isoformat() if at else None,
+            "duration": now.get("length"), "wish_by": (now.get("wish") or {}).get("name") or None,
+            "next": nxt.get("title"), "next_bpm": nxt.get("bpm"),
+            "queue": [_wish(w) for w in p.get("queue") or []], "pending": [_wish(w) for w in p.get("pending") or []],
+            "history": [h.get("title") for h in (p.get("history") or [])[:8]],
+            "announcing": p.get("announcing"), "skip_votes": p.get("votes"), "skip_votes_needed": s.get("skip_votes"),
+            "bars": s.get("bars"), "tempo_match": s.get("tempo_match"), "dj_every": s.get("dj_every"),
+            "ends": dt_util.utc_from_timestamp(p["end_at"]).isoformat() if p.get("end_at") else None,
+        }
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     data = entry.runtime_data
     track_stations(data.stations, async_add_entities, lambda sid: [
@@ -163,3 +201,5 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, a
         HubSensor(s, "problems", lambda d: d["problems"]["n"] if d.get("problems") else 0,
                   icon="mdi:alert-circle-outline", category=EntityCategory.DIAGNOSTIC),
     ])
+    if data.party.data is not None:
+        async_add_entities([PartyNowSensor(data.party)])

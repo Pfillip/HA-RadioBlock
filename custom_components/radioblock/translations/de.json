@@ -88,6 +88,9 @@
           "replace": "Ersatz läuft",
           "skip": "Song ausgelassen"
         }
+      },
+      "party_now": {
+        "name": "Song jetzt"
       }
     },
     "binary_sensor": {
@@ -104,6 +107,21 @@
     "switch": {
       "filter": {
         "name": "Werbefilter"
+      },
+      "party": {
+        "name": "Party"
+      },
+      "party_wishes": {
+        "name": "Gästewünsche"
+      },
+      "party_approve": {
+        "name": "Wünsche freigeben"
+      },
+      "party_dj": {
+        "name": "DJ-Ansagen"
+      },
+      "speakers_quiet": {
+        "name": "Lautsprecher: nur abspielen"
       }
     },
     "button": {
@@ -112,6 +130,12 @@
       },
       "ad_end": {
         "name": "Werbung zu Ende"
+      },
+      "party_skip": {
+        "name": "Nächster Song"
+      },
+      "speakers_discover": {
+        "name": "Lautsprecher suchen"
       }
     },
     "select": {
@@ -123,11 +147,35 @@
           "bad": "👎 Schlecht",
           "none": "– Keine"
         }
+      },
+      "party_curve": {
+        "name": "Verlauf",
+        "state": {
+          "steady": "Gleichmäßig",
+          "warmup": "Aufwärmen → Höhepunkt",
+          "peak": "Volle Energie",
+          "chill": "Entspannt"
+        }
+      },
+      "party_mode": {
+        "name": "Modus",
+        "state": {
+          "full": "Ganze Songs",
+          "megamix": "Megamix"
+        }
       }
     },
     "image": {
       "cover": {
         "name": "Cover"
+      },
+      "party_cover": {
+        "name": "Cover"
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Lautsprecher"
       }
     }
   },
@@ -137,6 +185,111 @@
     },
     "no_title": {
       "message": "Gerade läuft kein Song, der sich bewerten lässt."
+    },
+    "not_party": {
+      "message": "Dieser Dienst geht nur mit dem Party-Schalter."
+    },
+    "unknown_station": {
+      "message": "RadioBlock hat keinen Sender „{station}“."
+    },
+    "no_stations": {
+      "message": "RadioBlock hat keinen Sender zum Abspielen."
+    },
+    "not_our_speaker": {
+      "message": "{entity} ist kein RadioBlock-Lautsprecher."
+    },
+    "one_server": {
+      "message": "Alle Lautsprecher müssen zum selben RadioBlock gehören."
+    },
+    "group_sonos_only": {
+      "message": "Nur Sonos-Lautsprecher lassen sich gruppieren."
+    },
+    "no_speaker": {
+      "message": "Im Ziel ist kein RadioBlock-Lautsprecher."
+    }
+  },
+  "services": {
+    "party_sleep_timer": {
+      "name": "Party-Schlaf-Timer",
+      "description": "Beendet die Party nach so vielen Minuten (30 s ausblenden). 0 schaltet den Timer aus.",
+      "fields": {
+        "minutes": {
+          "name": "Minuten",
+          "description": "0 = kein Timer"
+        }
+      }
+    },
+    "party_add": {
+      "name": "Song zur Party hinzufügen",
+      "description": "Setzt einen Song aus dem Party-Vorrat in die Warteschlange (IDs aus radioblock.party_search).",
+      "fields": {
+        "song_id": {
+          "name": "Song-ID",
+          "description": "ID wie von party_search geliefert"
+        }
+      }
+    },
+    "party_remove": {
+      "name": "Party-Wunsch entfernen",
+      "description": "Nimmt einen Wunsch aus der Warteschlange.",
+      "fields": {
+        "wish_id": {
+          "name": "Wunsch-ID",
+          "description": "ID aus den Attributen queue oder pending des Party-Song-Sensors"
+        }
+      }
+    },
+    "party_approve": {
+      "name": "Party-Wunsch freigeben",
+      "description": "Lässt einen wartenden Gästewunsch in die Warteschlange oder lehnt ihn ab.",
+      "fields": {
+        "wish_id": {
+          "name": "Wunsch-ID",
+          "description": "ID aus dem Attribut pending des Party-Song-Sensors"
+        },
+        "approve": {
+          "name": "Freigeben",
+          "description": "Aus: Wunsch ablehnen"
+        }
+      }
+    },
+    "party_search": {
+      "name": "Party-Songs suchen",
+      "description": "Sucht Songs im Party-Vorrat; liefert ihre IDs und Titel.",
+      "fields": {
+        "query": {
+          "name": "Suche",
+          "description": "Teil von Interpret oder Titel; leer listet die ersten Songs"
+        }
+      }
+    },
+    "set_group_volume": {
+      "name": "Gruppenlautstärke setzen",
+      "description": "Setzt die Lautstärke der ganzen Sonos-Gruppe, zu der der Lautsprecher gehört.",
+      "fields": {
+        "volume_level": {
+          "name": "Lautstärke",
+          "description": "0 bis 1"
+        }
+      }
+    },
+    "play_station": {
+      "name": "Sender auf Lautsprechern abspielen",
+      "description": "Startet einen RadioBlock-Sender oder die Party auf den Ziel-Lautsprechern. Die Party startet von selbst, wenn sie aus ist.",
+      "fields": {
+        "station": {
+          "name": "Sender",
+          "description": "Sender aus der Liste, oder die Party"
+        },
+        "volume": {
+          "name": "Lautstärke",
+          "description": "Optional: Lautstärke jedes Lautsprechers in %"
+        },
+        "group": {
+          "name": "Als Gruppe",
+          "description": "Nur Sonos: die Lautsprecher zum ersten dazunehmen und gemeinsam spielen"
+        }
+      }
     }
   }
 }

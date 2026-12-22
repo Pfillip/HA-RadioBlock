@@ -1,4 +1,4 @@
-"""Image: the cover of what the stream sends right now (the replacement song while one runs).
+"""Images: the cover of what a stream sends right now (the replacement song while one runs), and of the party's song.
 
 RadioBlock looks covers up by itself ahead of time and says in the station status whether it has one
 (`out_title`, `out_cover`); this entity only fetches what is already on disk."""
@@ -13,7 +13,7 @@ from homeassistant.util import dt as dt_util
 
 from . import RadioBlockConfigEntry
 from .api import RadioBlockError
-from .entity import StationEntity, track_stations
+from .entity import PartyEntity, StationEntity, track_stations
 
 SONG = re.compile(r"\S\s+[-–]\s+\S")
 
@@ -75,6 +75,62 @@ class CoverImage(StationEntity, ImageEntity):
         return {"title": self._title, "has_cover": self._bytes is not None}
 
 
+class PartyCover(PartyEntity, ImageEntity):
+    """The cover of the party's song now. RadioBlock looks it up once and keeps it."""
+    _attr_content_type = "image/jpeg"
+    _attr_icon = "mdi:album"
+
+    def __init__(self, coordinator, hass: HomeAssistant):
+        PartyEntity.__init__(self, coordinator, "party_cover")
+        ImageEntity.__init__(self, hass)
+        self._title: str | None = None
+        self._bytes: bytes | None = None
+
+    def _wanted(self) -> str | None:
+        p = self.party
+        t = (p.get("now") or {}).get("title") if p.get("running") else None
+        return t if t and SONG.search(t) else None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._check()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        self._check()
+        super()._handle_coordinator_update()
+
+    @callback
+    def _check(self) -> None:
+        want = self._wanted()
+        if want != self._title:
+            self._title = want
+            self.coordinator.config_entry.async_create_background_task(
+                self.hass, self._load(want), "radioblock party cover")
+
+    async def _load(self, title: str | None) -> None:
+        data = None
+        if title:
+            try:
+                data = await self.coordinator.api.cover(title, cached=False)
+            except RadioBlockError:
+                data = None
+        if title != self._title:
+            return
+        self._bytes = data
+        self._attr_image_last_updated = dt_util.utcnow()
+        self.async_write_ha_state()
+
+    async def async_image(self) -> bytes | None:
+        return self._bytes
+
+    @property
+    def extra_state_attributes(self):
+        return {"title": self._title, "has_cover": self._bytes is not None}
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     c = entry.runtime_data.stations
     track_stations(c, async_add_entities, lambda sid: [CoverImage(c, sid, hass)])
+    if entry.runtime_data.party.data is not None:
+        async_add_entities([PartyCover(entry.runtime_data.party, hass)])

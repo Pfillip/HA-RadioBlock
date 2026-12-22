@@ -16,10 +16,12 @@ from homeassistant.helpers.typing import ConfigType
 
 from .api import RadioBlockApi
 from .const import CARD_URL, CONF_API_KEY, DOMAIN
-from .coordinator import StationsCoordinator, SummaryCoordinator
+from . import services
+from .coordinator import PartyCoordinator, SpeakersCoordinator, StationsCoordinator, SummaryCoordinator
 
-PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE]
-VERSION = "0.4.2"
+PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE,
+             Platform.MEDIA_PLAYER]
+VERSION = "0.5.0"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -28,6 +30,8 @@ class RadioBlockData:
     api: RadioBlockApi
     stations: StationsCoordinator
     summary: SummaryCoordinator
+    party: PartyCoordinator
+    speakers: SpeakersCoordinator
 
 
 type RadioBlockConfigEntry = ConfigEntry[RadioBlockData]
@@ -76,6 +80,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     await hass.http.async_register_static_paths([StaticPathConfig(CARD_URL, str(path), False)])
     add_extra_js_url(hass, url)                  # every page that is loaded from now on
     await _ensure_resource(hass, url)            # dashboards, also in pages that were already open
+    services.async_register(hass)                # actions for automations
     return True
 
 
@@ -86,7 +91,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -
     summary = SummaryCoordinator(hass, entry, api)
     await stations.async_config_entry_first_refresh()
     await summary.async_config_entry_first_refresh()
-    entry.runtime_data = RadioBlockData(api, stations, summary)
+    party = PartyCoordinator(hass, entry, api)               # data None: RadioBlock without party mode
+    speakers = SpeakersCoordinator(hass, entry, api)         # data None: no speaker service set up
+    await party.async_config_entry_first_refresh()
+    await speakers.async_config_entry_first_refresh()
+    entry.async_on_unload(speakers.cancel_later)
+    entry.runtime_data = RadioBlockData(api, stations, summary, party, speakers)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     return True

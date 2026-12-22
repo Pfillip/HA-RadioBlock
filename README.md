@@ -4,7 +4,7 @@
 
 # RadioBlock for Home Assistant
 
-**Connects Home Assistant to your RadioBlock server: see what every station plays, which song replaces the ads, and steer the stations – with song covers, three dashboard cards and no YAML needed.**
+**Connects Home Assistant to your RadioBlock server: see what every station plays, which song replaces the ads, and steer the stations, the party stream and your speakers – with song covers, five dashboard cards and no YAML needed.**
 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Release](https://img.shields.io/github/v/release/Pfillip/HA-RadioBlock)](https://github.com/Pfillip/HA-RadioBlock/releases/latest)
@@ -40,6 +40,12 @@
       <p align="center"><b>Overview and today's numbers</b></p>
     </td>
   </tr>
+  <tr>
+    <td colspan="2" valign="top" align="center">
+      <img src="https://raw.githubusercontent.com/Pfillip/HA-RadioBlock/main/docs/images/party.png" alt="Party card with the song now, its cover, progress, the next song, guest wishes with one waiting for approval, and the party settings; next to it the speakers card with a Sonos group playing the party, a speaker on another station, an AirPlay speaker that is off and a speaker on another source">
+      <p align="center"><b>Party and speakers</b></p>
+    </td>
+  </tr>
 </table>
 
 <sub>All pictures use simulated stations and songs; the covers are drawn for the pictures.</sub>
@@ -63,7 +69,9 @@
 - 📻 **A device per station** – state, what you hear, what replaces the ads, lead time, news, ads and the last decision, each as an entity for your automations.
 - 🖼️ **Song covers** – the cover of what the stream sends right now, also of the replacement song, as an image entity that works away from home too.
 - 🎛️ **Control** – turn the ad filter on and off, report an ad and its end, rate the song you hear 👍 😐 👎.
-- 🃏 **Three cards** – a station card in the style of a media player, an overview of all stations and today's numbers. The integration loads them itself, no resource to add; set up in the visual editor.
+- 🎉 **Party** – start and stop RadioBlock's party stream, skip, sleep timer, guest wishes (approve, decline, remove), add songs from its pool, energy curve, megamix and DJ announcements.
+- 🔊 **Speakers** – the Sonos and AirPlay speakers RadioBlock plays on, as media players: station as source, volume, Sonos groups (join, leave, group volume).
+- 🃏 **Five cards** – a station card in the style of a media player, an overview of all stations, today's numbers, the party and the speakers. The integration loads them itself, no resource to add; set up in the visual editor.
 - 📊 **Today's numbers** – ads skipped, breaks replaced, cuts, listeners and problems of the server.
 - 🌍 **English and German** – entities, states, errors and cards.
 - 🔐 **API keys** – works with a protected RadioBlock; enter the key when you add the integration, change it later.
@@ -108,7 +116,7 @@ Change or remove the key later under **Configure**. If RadioBlock stops acceptin
 
 ## Quick start
 
-The three cards come with the integration – nothing else to install. After adding RadioBlock, reload the browser once, then choose **Add card** in a dashboard and look for **RadioBlock**. Or in YAML:
+The cards come with the integration – nothing else to install. After adding RadioBlock, reload the browser once, then choose **Add card** in a dashboard and look for **RadioBlock**. Or in YAML:
 
 ```yaml
 type: custom:radioblock-station-card
@@ -122,6 +130,14 @@ title: Radio
 
 ```yaml
 type: custom:radioblock-stats-card
+```
+
+```yaml
+type: custom:radioblock-party-card
+```
+
+```yaml
+type: custom:radioblock-speakers-card
 ```
 
 ## Cards
@@ -158,6 +174,24 @@ Ads skipped, breaks replaced, cut, listeners, and a note when RadioBlock reports
 |---|---|---|---|
 | `title` | text | *RadioBlock today* | Heading; an empty text hides it |
 
+### Party card
+
+The party stream: song with cover, progress, BPM and who wished it; stop/start, next song and the sleep timer; up next; guest wishes with **approve** / **decline** / **remove**; energy curve and mode; guest wishes, approval and DJ announcements on or off; which speakers play the party. **Add song** searches the party's song pool, **Play on speaker** sends the party to a speaker.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `title` | text | *Party* | Heading |
+| `keep_case` | boolean | `false` | Keep ALL-CAPS titles |
+
+### Speakers card
+
+All speakers RadioBlock knows, Sonos groups as one row. A speaker that plays shows its station (to change it), the volume (of the whole group for a group) and the group members: **✕** takes one out, **Add speaker** joins another Sonos speaker. A speaker that plays something else shows *Other source*; play takes it over. **Play only** stops all queries to the speakers, **Stop all** stops every speaker that plays a RadioBlock stream.
+
+| Option | Type | Default | What it does |
+|---|---|---|---|
+| `title` | text | *Speakers* | Heading |
+| `keep_case` | boolean | `false` | Keep ALL-CAPS titles |
+
 ## Entities
 
 Each station is a device; the names follow the language of Home Assistant.
@@ -181,6 +215,36 @@ A device **RadioBlock** for the server adds *Replaced today*, *Cut today*, *Ads 
 
 A station you switch off in RadioBlock becomes unavailable; a new one shows up by itself.
 
+### Party
+
+If your RadioBlock has the party mode, a device **Party** comes along:
+
+| Entity | Type | What it shows |
+|---|---|---|
+| Party | switch | The party stream runs. Attributes: `since`, `ends` (sleep timer), `songs` (size of the pool) |
+| Song now | sensor | `ARTIST - TITLE` while the party runs. Attributes: `bpm`, `tempo`, `position`, `duration`, `wish_by`, `next`, `queue`, `pending`, `history`, `skip_votes`, `ends` |
+| Cover | image | Cover of the party's song |
+| Next song | button | Skip to the next song |
+| Energy curve | select | Steady, warm-up → peak, full energy, relaxed |
+| Mode | select | Whole songs or megamix |
+| Guest wishes / Wishes need approval / DJ announcements | switch | Settings of the party (configuration) |
+
+### Speakers
+
+If RadioBlock's speaker service runs, every Sonos and AirPlay speaker becomes a **media player** with a device of its own: the source is the station (the party too – choosing it starts the party if it is off), with volume and – for Sonos – grouping (`media_player.join` / `unjoin`). The RadioBlock device adds **Speakers: play only** (switch) and **Search speakers** (button).
+
+### Actions
+
+| Action | Target | Data |
+|---|---|---|
+| `radioblock.party_sleep_timer` | the party switch | `minutes` (0 = off) |
+| `radioblock.party_search` | the party switch | `query`; returns `songs` with `id`, `title`, `bpm` |
+| `radioblock.party_add` | the party switch | `song_id` from `party_search` |
+| `radioblock.party_approve` | the party switch | `wish_id` from the `pending` attribute, `approve` (true/false) |
+| `radioblock.party_remove` | the party switch | `wish_id` from `queue` or `pending` |
+| `radioblock.play_station` | speakers (also by device or area) | `station` (chosen from the list; the party is listed too and starts by itself), optional `volume` (%) and `group` (Sonos: play together, the first speaker leads) |
+| `radioblock.set_group_volume` | a speaker | `volume_level` 0–1, for its whole Sonos group |
+
 ### Automation example
 
 ```yaml
@@ -195,15 +259,38 @@ actions:
     data: { brightness_pct: 30 }
 ```
 
+```yaml
+# Party in the living room and the kitchen at 7 pm on Saturdays, as one Sonos group
+triggers:
+  - trigger: time
+    at: "19:00:00"
+conditions:
+  - condition: time
+    weekday: sat
+actions:
+  - action: radioblock.play_station
+    target:
+      entity_id: [media_player.living_room, media_player.kitchen]
+    data:
+      station: Party
+      volume: 25
+      group: true
+  - action: radioblock.party_sleep_timer
+    target: { entity_id: switch.party }
+    data: { minutes: 240 }
+```
+
 ## How it works
 
-Home Assistant asks RadioBlock every 5 seconds for all stations (`GET /api/stations`) and for each station's last decision (`GET /api/stations/{id}/events`), and every minute for today's numbers (`GET /api/summary`). RadioBlock finds the covers itself, ahead of time, and says in the station status whether it has one; Home Assistant then only fetches the finished picture (`GET /api/cover?…&cached=1`) and serves it, so it also works away from home. Everything stays in your network.
+Home Assistant asks RadioBlock every 5 seconds for all stations (`GET /api/stations`) and for each station's last decision (`GET /api/stations/{id}/events`), and every minute for today's numbers (`GET /api/summary`). The party is asked every 5 seconds (`GET /api/party`). The speakers only every 30 seconds and right after a command (`GET /api/speakers`, `/api/speakers/groups`): each look asks every speaker in the network, and some speakers stutter when they are asked too often – with **play only** RadioBlock asks them nothing at all. RadioBlock finds the covers itself, ahead of time, and says in the station status whether it has one; Home Assistant then only fetches the finished picture (`GET /api/cover?…&cached=1`) and serves it, so it also works away from home. Everything stays in your network.
 
 ## Troubleshooting
 
 - **"Custom element doesn't exist: radioblock-…-card".** The cards come with the integration and load once RadioBlock is added under *Devices & services*. Reload the browser page (or restart the Home Assistant app) once after installing or updating; they are also listed under **Settings → Dashboards → Resources**.
 - **The cards still look like the old version after an update.** Reload the page with an empty cache, or restart the Home Assistant app.
 - **"Last decision" or the cover stay empty.** Your RadioBlock server is older than these features; the rest works. Home Assistant asks again every 10 minutes, so after an update they appear by themselves.
+- **No party or speakers.** They appear when your RadioBlock has the party mode and its speaker service set up. After you set them up in RadioBlock, reload the integration once (*Devices & services → RadioBlock → ⋮ → Reload*).
+- **A speaker shows "State unknown".** *Play only* is on: RadioBlock does not ask the Sonos speakers then, so their state and groups are not known.
 - **"RadioBlock cannot be reached".** The integration needs a RadioBlock server that already runs – it does not bring one along. Check host and port: the RadioBlock web interface must open at `http://<host>:<port>` from the Home Assistant machine.
 - **"The API key is wrong".** Create a new key in RadioBlock → Access and enter it under **Configure**.
 

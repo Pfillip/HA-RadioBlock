@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from typing import Any
+from urllib.parse import quote, urlencode
 
 import aiohttp
 
@@ -13,6 +14,10 @@ class RadioBlockError(Exception):
 
 class RadioBlockAuthError(RadioBlockError):
     """The API key is missing or wrong."""
+
+
+class RadioBlockMissing(RadioBlockError):
+    """This part of RadioBlock is not there (older version, or the speaker service is not set up)."""
 
 
 class RadioBlockApi:
@@ -35,7 +40,9 @@ class RadioBlockApi:
                 if resp.status >= 400:
                     msg = data.get("error") if isinstance(data, dict) else None
                     if resp.status == 404 and not msg:
-                        msg = "endpoint missing – is RadioBlock up to date?"
+                        raise RadioBlockMissing("endpoint missing – is RadioBlock up to date?")
+                    if resp.status == 503:
+                        raise RadioBlockMissing(msg or "not available")
                     raise RadioBlockError(msg or f"HTTP {resp.status}")
                 if data is None:
                     raise RadioBlockError("no valid answer (not JSON)")
@@ -53,11 +60,12 @@ class RadioBlockApi:
         evs = data.get("events") if isinstance(data, dict) else None
         return evs[0] if evs else None
 
-    async def cover(self, title: str) -> bytes | None:
-        """JPEG cover of a song as RadioBlock has it on disk (never makes it ask iTunes); None if there is none."""
+    async def cover(self, title: str, cached: bool = True) -> bytes | None:
+        """JPEG cover of a song; None if there is none. cached: only what RadioBlock has on disk (it never asks
+        iTunes then); otherwise RadioBlock looks it up once and keeps it."""
         headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
         try:
-            async with self._session.get(self.base + "/api/cover", params={"title": title, "cached": "1"}, headers=headers,
+            async with self._session.get(self.base + "/api/cover", params={"title": title, "cached": "1"} if cached else {"title": title}, headers=headers,
                                          timeout=aiohttp.ClientTimeout(total=25)) as resp:
                 if resp.status == 401:
                     raise RadioBlockAuthError("API key missing or wrong")
@@ -89,3 +97,70 @@ class RadioBlockApi:
 
     async def rate_song(self, title: str, rating: int | None) -> dict:
         return await self._request("PUT", "/api/songs/rating", json={"title": title, "rating": rating})
+
+    # --- party stream
+    async def party(self) -> dict:
+        return await self._request("GET", "/api/party")
+
+    async def party_start(self) -> dict:
+        return await self._request("POST", "/api/party/start", timeout=30)
+
+    async def party_stop(self) -> dict:
+        return await self._request("POST", "/api/party/stop", timeout=30)
+
+    async def party_skip(self) -> dict:
+        return await self._request("POST", "/api/party/skip")
+
+    async def party_timer(self, minutes: float) -> dict:
+        return await self._request("POST", "/api/party/timer", json={"minutes": minutes})
+
+    async def party_settings(self, **changes: Any) -> dict:
+        return await self._request("PUT", "/api/party/settings", json=changes)
+
+    async def party_add(self, song_id: str) -> dict:
+        return await self._request("POST", "/api/party/queue", json={"id": song_id, "name": "Home Assistant"})
+
+    async def party_remove(self, wish_id: int) -> dict:
+        return await self._request("DELETE", "/api/party/queue?" + urlencode({"wid": wish_id}))
+
+    async def party_approve(self, wish_id: int, ok: bool) -> dict:
+        return await self._request("POST", "/api/party/approve?" + urlencode({"wid": wish_id, "ok": int(ok)}))
+
+    async def party_pool(self, query: str) -> list[dict]:
+        return await self._request("GET", "/api/party/pool?" + urlencode({"q": query}))
+
+    # --- speakers (RadioBlock passes these on to its speaker service)
+    @staticmethod
+    def _sp(sid: str) -> str:
+        return "/api/speakers/" + quote(sid, safe=":")
+
+    async def speakers(self) -> dict:
+        return await self._request("GET", "/api/speakers", timeout=30)
+
+    async def speaker_groups(self) -> list[dict]:
+        data = await self._request("GET", "/api/speakers/groups", timeout=30)
+        return (data.get("groups") or []) if isinstance(data, dict) else []
+
+    async def speaker_play(self, sid: str, station: str) -> dict:
+        return await self._request("POST", self._sp(sid) + "/play", json={"station": station}, timeout=30)
+
+    async def speaker_stop(self, sid: str) -> dict:
+        return await self._request("POST", self._sp(sid) + "/stop", timeout=30)
+
+    async def speaker_volume(self, sid: str, volume: int) -> dict:
+        return await self._request("POST", self._sp(sid) + "/volume", json={"volume": volume}, timeout=30)
+
+    async def speaker_join(self, sid: str, to: str) -> dict:
+        return await self._request("POST", self._sp(sid) + "/join", json={"to": to}, timeout=30)
+
+    async def speaker_unjoin(self, sid: str) -> dict:
+        return await self._request("POST", self._sp(sid) + "/unjoin", timeout=30)
+
+    async def speaker_group_volume(self, sid: str, volume: int) -> dict:
+        return await self._request("POST", self._sp(sid) + "/group-volume", json={"volume": volume}, timeout=30)
+
+    async def speakers_quiet(self, quiet: bool) -> dict:
+        return await self._request("POST", "/api/speakers/mode", json={"quiet": quiet})
+
+    async def speakers_discover(self) -> dict:
+        return await self._request("POST", "/api/speakers/discover", timeout=60)

@@ -1,0 +1,105 @@
+party_sleep_timer:
+  target:
+    entity:
+      integration: radioblock
+      domain: switch
+  fields:
+    minutes:
+      required: true
+      example: 60
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+
+party_add:
+  target:
+    entity:
+      integration: radioblock
+      domain: switch
+  fields:
+    song_id:
+      required: true
+      selector:
+        text:
+
+party_remove:
+  target:
+    entity:
+      integration: radioblock
+      domain: switch
+  fields:
+    wish_id:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          mode: box
+
+party_approve:
+  target:
+    entity:
+      integration: radioblock
+      domain: switch
+  fields:
+    wish_id:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 2147483647
+          mode: box
+    approve:
+      default: true
+      selector:
+        boolean:
+
+party_search:
+  target:
+    entity:
+      integration: radioblock
+      domain: switch
+  fields:
+    query:
+      example: lanterns
+      selector:
+        text:
+
+set_group_volume:
+  target:
+    entity:
+      integration: radioblock
+      domain: media_player
+  fields:
+    volume_level:
+      required: true
+      selector:
+        number:
+          min: 0
+          max: 1
+          step: 0.01
+
+play_station:
+  target:
+    entity:
+      integration: radioblock
+      domain: media_player
+  fields:
+    station:
+      required: true
+      example: Party
+      selector:
+        state:
+          attribute: source
+    volume:
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    group:
+      default: false
+      selector:
+        boolean:

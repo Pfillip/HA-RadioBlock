@@ -18,6 +18,7 @@ $shots = @(
   @('station-dark', 468, 640, 2),
   @('station-light', 468, 625, 2),
   @('overview', 468, 450, 2),
+  @('party', 904, 930, 2),
   @('social', 1280, 640, 1)
 )
 $profile = Join-Path ([IO.Path]::GetTempPath()) 'radioblock-ha-shots'

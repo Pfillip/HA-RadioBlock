@@ -88,6 +88,9 @@
           "replace": "Replacement started",
           "skip": "Song skipped"
         }
+      },
+      "party_now": {
+        "name": "Song now"
       }
     },
     "binary_sensor": {
@@ -104,6 +107,21 @@
     "switch": {
       "filter": {
         "name": "Ad filter"
+      },
+      "party": {
+        "name": "Party"
+      },
+      "party_wishes": {
+        "name": "Guest wishes"
+      },
+      "party_approve": {
+        "name": "Wishes need approval"
+      },
+      "party_dj": {
+        "name": "DJ announcements"
+      },
+      "speakers_quiet": {
+        "name": "Speakers: play only"
       }
     },
     "button": {
@@ -112,6 +130,12 @@
       },
       "ad_end": {
         "name": "Ad over"
+      },
+      "party_skip": {
+        "name": "Next song"
+      },
+      "speakers_discover": {
+        "name": "Search speakers"
       }
     },
     "select": {
@@ -123,11 +147,35 @@
           "bad": "👎 Bad",
           "none": "– None"
         }
+      },
+      "party_curve": {
+        "name": "Energy curve",
+        "state": {
+          "steady": "Steady",
+          "warmup": "Warm-up → peak",
+          "peak": "Full energy",
+          "chill": "Relaxed"
+        }
+      },
+      "party_mode": {
+        "name": "Mode",
+        "state": {
+          "full": "Whole songs",
+          "megamix": "Megamix"
+        }
       }
     },
     "image": {
       "cover": {
         "name": "Cover"
+      },
+      "party_cover": {
+        "name": "Cover"
+      }
+    },
+    "media_player": {
+      "speaker": {
+        "name": "Speaker"
       }
     }
   },
@@ -137,6 +185,111 @@
     },
     "no_title": {
       "message": "No song is playing that could be rated."
+    },
+    "not_party": {
+      "message": "This service only works with the party switch."
+    },
+    "unknown_station": {
+      "message": "RadioBlock has no station “{station}”."
+    },
+    "no_stations": {
+      "message": "RadioBlock has no station to play."
+    },
+    "not_our_speaker": {
+      "message": "{entity} is not a RadioBlock speaker."
+    },
+    "one_server": {
+      "message": "All speakers must belong to the same RadioBlock."
+    },
+    "group_sonos_only": {
+      "message": "Only Sonos speakers can be grouped."
+    },
+    "no_speaker": {
+      "message": "The target holds no RadioBlock speaker."
+    }
+  },
+  "services": {
+    "party_sleep_timer": {
+      "name": "Party sleep timer",
+      "description": "Ends the party after so many minutes (fading out over 30 s). 0 switches the timer off.",
+      "fields": {
+        "minutes": {
+          "name": "Minutes",
+          "description": "0 = no timer"
+        }
+      }
+    },
+    "party_add": {
+      "name": "Add song to the party",
+      "description": "Puts a song from the party's pool in the queue (ids from radioblock.party_search).",
+      "fields": {
+        "song_id": {
+          "name": "Song id",
+          "description": "Id as party_search returns it"
+        }
+      }
+    },
+    "party_remove": {
+      "name": "Remove party wish",
+      "description": "Takes a wish out of the queue.",
+      "fields": {
+        "wish_id": {
+          "name": "Wish id",
+          "description": "Id from the attributes queue or pending of the party song sensor"
+        }
+      }
+    },
+    "party_approve": {
+      "name": "Approve party wish",
+      "description": "Lets a waiting guest wish into the queue, or turns it down.",
+      "fields": {
+        "wish_id": {
+          "name": "Wish id",
+          "description": "Id from the attribute pending of the party song sensor"
+        },
+        "approve": {
+          "name": "Approve",
+          "description": "Off: turn the wish down"
+        }
+      }
+    },
+    "party_search": {
+      "name": "Search party songs",
+      "description": "Finds songs in the party's pool; returns their ids and titles.",
+      "fields": {
+        "query": {
+          "name": "Search",
+          "description": "Part of artist or title; empty lists the first songs"
+        }
+      }
+    },
+    "set_group_volume": {
+      "name": "Set group volume",
+      "description": "Sets the volume of the whole Sonos group the speaker belongs to.",
+      "fields": {
+        "volume_level": {
+          "name": "Volume",
+          "description": "0 to 1"
+        }
+      }
+    },
+    "play_station": {
+      "name": "Play station on speakers",
+      "description": "Starts a RadioBlock station or the party on the target speakers. The party starts by itself if it is off.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "Station from the list, or the party"
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Optional: volume of each speaker in %"
+        },
+        "group": {
+          "name": "As a group",
+          "description": "Sonos only: join the speakers to the first one and play together"
+        }
+      }
     }
   }
 }

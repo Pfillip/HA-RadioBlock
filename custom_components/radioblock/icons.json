@@ -1,0 +1,25 @@
+{
+  "services": {
+    "play_station": {
+      "service": "mdi:speaker-play"
+    },
+    "set_group_volume": {
+      "service": "mdi:speaker-multiple"
+    },
+    "party_sleep_timer": {
+      "service": "mdi:timer-outline"
+    },
+    "party_add": {
+      "service": "mdi:playlist-plus"
+    },
+    "party_remove": {
+      "service": "mdi:playlist-remove"
+    },
+    "party_approve": {
+      "service": "mdi:account-check"
+    },
+    "party_search": {
+      "service": "mdi:magnify"
+    }
+  }
+}
