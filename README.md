@@ -19,6 +19,9 @@
 > **This integration does not filter any ads itself.** It only connects Home Assistant to a **RadioBlock server**, which you
 > install and run **separately** in your network (for example with Docker on a home server). Without a running RadioBlock
 > server there is nothing to connect to: the integration cannot be set up and the cards stay empty.
+>
+> **RadioBlock itself is not publicly available yet.** This repository only holds the Home Assistant side; a link to the
+> server will follow here once it is published.
 
 <table>
   <tr>
@@ -45,7 +48,7 @@
 
 | You need | |
 |---|---|
-| **A RadioBlock server** | A separate application, **not part of this repository and not installed by it**. It runs on its own computer or container in your network and does the actual work. |
+| **A RadioBlock server** | A separate application, **not part of this repository and not installed by it**. It runs on its own computer or container in your network and does the actual work. It is **not publicly available yet**. |
 | Home Assistant | 2025.1 or later, able to reach the RadioBlock web interface (host and port) in your network |
 | An API key | Only if your RadioBlock is protected |
 
