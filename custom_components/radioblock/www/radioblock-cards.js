@@ -6,7 +6,7 @@
  *
  * The integration loads this file on every dashboard by itself; no resource needs to be added.
  */
-const RB_VERSION = '0.4.1';
+const RB_VERSION = '0.4.2';
 const DOMAIN = 'radioblock';
 
 const I18N = {

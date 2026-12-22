@@ -88,7 +88,7 @@ Change or remove the key later under **Configure**. If RadioBlock stops acceptin
 
 ## Quick start
 
-In a dashboard choose **Add card** and look for **RadioBlock**. Or in YAML:
+The three cards come with the integration – nothing else to install. After adding RadioBlock, reload the browser once, then choose **Add card** in a dashboard and look for **RadioBlock**. Or in YAML:
 
 ```yaml
 type: custom:radioblock-station-card
@@ -181,6 +181,7 @@ Home Assistant asks RadioBlock every 5 seconds for all stations (`GET /api/stati
 
 ## Troubleshooting
 
+- **"Custom element doesn't exist: radioblock-…-card".** The cards come with the integration and load once RadioBlock is added under *Devices & services*. Reload the browser page (or restart the Home Assistant app) once after installing or updating; they are also listed under **Settings → Dashboards → Resources**.
 - **The cards still look like the old version after an update.** Reload the page with an empty cache, or restart the Home Assistant app.
 - **"Last decision" or the cover stay empty.** Your RadioBlock server is older than these features; the rest works. Home Assistant asks again every 10 minutes, so after an update they appear by themselves.
 - **"RadioBlock cannot be reached".** Check host and port: the RadioBlock web interface must open at `http://<host>:<port>` from the Home Assistant machine.
