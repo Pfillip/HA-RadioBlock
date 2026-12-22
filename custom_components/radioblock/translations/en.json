@@ -1,0 +1,142 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RadioBlock",
+        "description": "Address of the RadioBlock web UI (without http://), e.g. 192.168.1.20 and port 8080. The API key is only needed if keys are set up in RadioBlock under Access – best create one named “Home Assistant”.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "api_key": "API key (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "New API key",
+        "description": "RadioBlock rejects the key. Enter a valid one.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "RadioBlock cannot be reached at this address.",
+      "invalid_auth": "The API key is wrong.",
+      "key_needed": "RadioBlock is protected: without an API key nothing could be switched or reported."
+    },
+    "abort": {
+      "already_configured": "This RadioBlock is already set up.",
+      "reauth_successful": "New key saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "API key",
+        "description": "Enter a new key. Leave empty for no key.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "RadioBlock cannot be reached.",
+      "invalid_auth": "The API key is wrong.",
+      "key_needed": "RadioBlock is protected and needs a key."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "state": {
+        "name": "State",
+        "state": {
+          "starting": "Starting",
+          "buffering": "Buffering",
+          "playing": "Playing",
+          "underrun": "Underrun"
+        }
+      },
+      "now_playing": {
+        "name": "Now playing"
+      },
+      "replacement": {
+        "name": "Replacement"
+      },
+      "lead": {
+        "name": "Lead time"
+      },
+      "replaced_today": {
+        "name": "Replaced today"
+      },
+      "cut_today": {
+        "name": "Cut today"
+      },
+      "saved_today": {
+        "name": "Ads skipped today"
+      },
+      "listeners": {
+        "name": "Listeners"
+      },
+      "problems": {
+        "name": "Problems"
+      },
+      "last_decision": {
+        "name": "Last decision",
+        "state": {
+          "plan": "Replacement planned",
+          "cut": "Ad cut out",
+          "insert": "Extra song",
+          "replace": "Replacement started",
+          "skip": "Song skipped"
+        }
+      }
+    },
+    "binary_sensor": {
+      "ad": {
+        "name": "Ad"
+      },
+      "news": {
+        "name": "News"
+      },
+      "connected": {
+        "name": "Stream connected"
+      }
+    },
+    "switch": {
+      "filter": {
+        "name": "Ad filter"
+      }
+    },
+    "button": {
+      "ad_start": {
+        "name": "Report ad"
+      },
+      "ad_end": {
+        "name": "Ad over"
+      }
+    },
+    "select": {
+      "rating": {
+        "name": "Rating",
+        "state": {
+          "good": "👍 Good",
+          "okay": "😐 Okay",
+          "bad": "👎 Bad",
+          "none": "– None"
+        }
+      }
+    },
+    "image": {
+      "cover": {
+        "name": "Cover"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "RadioBlock says: {error}"
+    },
+    "no_title": {
+      "message": "No song is playing that could be rated."
+    }
+  }
+}

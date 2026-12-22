@@ -1,0 +1,142 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "RadioBlock",
+        "description": "Adresse der RadioBlock-Weboberfläche (ohne http://), z. B. 192.168.1.20 und Port 8080. Den API-Schlüssel brauchst du nur, wenn in RadioBlock unter Zugriff Schlüssel angelegt sind – lege dafür am besten einen eigenen Schlüssel „Home Assistant“ an.",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "api_key": "API-Schlüssel (optional)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Neuer API-Schlüssel",
+        "description": "RadioBlock lehnt den Schlüssel ab. Trag einen gültigen ein.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "RadioBlock ist unter dieser Adresse nicht erreichbar.",
+      "invalid_auth": "Der API-Schlüssel ist falsch.",
+      "key_needed": "RadioBlock ist geschützt: Ohne API-Schlüssel ließe sich nichts schalten oder melden."
+    },
+    "abort": {
+      "already_configured": "Dieser RadioBlock ist schon eingerichtet.",
+      "reauth_successful": "Neuer Schlüssel gespeichert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "API-Schlüssel",
+        "description": "Neuen Schlüssel eintragen. Leer lassen = ohne Schlüssel.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "RadioBlock ist nicht erreichbar.",
+      "invalid_auth": "Der API-Schlüssel ist falsch.",
+      "key_needed": "RadioBlock ist geschützt und braucht einen Schlüssel."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "state": {
+        "name": "Zustand",
+        "state": {
+          "starting": "Startet",
+          "buffering": "Puffert",
+          "playing": "Läuft",
+          "underrun": "Aussetzer"
+        }
+      },
+      "now_playing": {
+        "name": "Du hörst"
+      },
+      "replacement": {
+        "name": "Ersatz"
+      },
+      "lead": {
+        "name": "Vorlauf"
+      },
+      "replaced_today": {
+        "name": "Ersetzt heute"
+      },
+      "cut_today": {
+        "name": "Geschnitten heute"
+      },
+      "saved_today": {
+        "name": "Werbung erspart heute"
+      },
+      "listeners": {
+        "name": "Hörer"
+      },
+      "problems": {
+        "name": "Probleme"
+      },
+      "last_decision": {
+        "name": "Letzte Entscheidung",
+        "state": {
+          "plan": "Ersatz geplant",
+          "cut": "Werbung geschnitten",
+          "insert": "Extra-Song",
+          "replace": "Ersatz läuft",
+          "skip": "Song ausgelassen"
+        }
+      }
+    },
+    "binary_sensor": {
+      "ad": {
+        "name": "Werbung"
+      },
+      "news": {
+        "name": "Nachrichten"
+      },
+      "connected": {
+        "name": "Stream verbunden"
+      }
+    },
+    "switch": {
+      "filter": {
+        "name": "Werbefilter"
+      }
+    },
+    "button": {
+      "ad_start": {
+        "name": "Werbung melden"
+      },
+      "ad_end": {
+        "name": "Werbung zu Ende"
+      }
+    },
+    "select": {
+      "rating": {
+        "name": "Bewertung",
+        "state": {
+          "good": "👍 Gut",
+          "okay": "😐 Okay",
+          "bad": "👎 Schlecht",
+          "none": "– Keine"
+        }
+      }
+    },
+    "image": {
+      "cover": {
+        "name": "Cover"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "RadioBlock meldet: {error}"
+    },
+    "no_title": {
+      "message": "Gerade läuft kein Song, der sich bewerten lässt."
+    }
+  }
+}
