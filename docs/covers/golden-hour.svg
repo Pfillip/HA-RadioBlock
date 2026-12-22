@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1055"/><stop offset=".55" stop-color="#d94f70"/><stop offset="1" stop-color="#ffb35c"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5a"/><stop offset="1" stop-color="#3a1c48"/></linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#sky)"/>
+  <circle cx="300" cy="360" r="120" fill="#ffd27a"/>
+  <rect y="370" width="600" height="230" fill="url(#sea)"/>
+  <g fill="#ffd27a" opacity=".75"><rect x="190" y="392" width="220" height="7" rx="3"/><rect x="215" y="418" width="170" height="6" rx="3"/><rect x="245" y="442" width="110" height="5" rx="2.5"/><rect x="270" y="464" width="60" height="4" rx="2"/></g>
+  <text x="300" y="120" text-anchor="middle" font-family="Georgia, serif" font-size="58" fill="#fff4e0" letter-spacing="6">THE LANTERNS</text>
+  <text x="300" y="560" text-anchor="middle" font-family="Georgia, serif" font-style="italic" font-size="40" fill="#fff4e0">Golden Hour</text>
+</svg>

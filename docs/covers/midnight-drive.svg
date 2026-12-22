@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b0624"/><stop offset=".6" stop-color="#3b0f6b"/><stop offset="1" stop-color="#0b0624"/></linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe36e"/><stop offset="1" stop-color="#ff2bd6"/></linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <circle cx="300" cy="300" r="130" fill="url(#sun)"/>
+  <g fill="#0b0624"><rect x="160" y="320" width="280" height="10"/><rect x="160" y="350" width="280" height="14"/><rect x="160" y="384" width="280" height="18"/></g>
+  <rect y="400" width="600" height="200" fill="#120833"/>
+  <g stroke="#ff2bd6" stroke-width="3" opacity=".85">
+    <line x1="0" y1="430" x2="600" y2="430"/><line x1="0" y1="470" x2="600" y2="470"/><line x1="0" y1="525" x2="600" y2="525"/><line x1="0" y1="595" x2="600" y2="595"/>
+    <line x1="300" y1="400" x2="300" y2="600"/><line x1="300" y1="400" x2="120" y2="600"/><line x1="300" y1="400" x2="480" y2="600"/><line x1="300" y1="400" x2="-60" y2="600"/><line x1="300" y1="400" x2="660" y2="600"/>
+  </g>
+  <text x="300" y="110" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-size="56" fill="#6ef3ff" letter-spacing="8">NEON HARBOR</text>
+  <text x="300" y="160" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" fill="#ffb3f2" letter-spacing="10">MIDNIGHT DRIVE</text>
+</svg>
