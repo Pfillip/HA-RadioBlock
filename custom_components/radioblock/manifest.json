@@ -1,6 +1,9 @@
 {
   "domain": "radioblock",
   "name": "RadioBlock",
+  "categories": [
+    "media_entertainment.music_radio_services"
+  ],
   "codeowners": [
     "@Pfillip"
   ],
