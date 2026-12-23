@@ -8,7 +8,7 @@
  *
  * The integration loads this file on every dashboard by itself; no resource needs to be added.
  */
-const RB_VERSION = '0.5.0';
+const RB_VERSION = '0.6.0';
 const DOMAIN = 'radioblock';
 
 const I18N = {
@@ -561,7 +561,8 @@ const PS_I18N = {
     station: 'Sender', foreign: 'Fremde Quelle', starting: 'Startet …', unknown: 'Zustand unbekannt', play: 'Abspielen',
     take_over: 'RadioBlock abspielen', add_member: 'Dazunehmen', leave: 'Aus der Gruppe nehmen', rescan: 'Neu suchen',
     quiet: 'Nur abspielen', quiet_sub: 'Keine Abfragen an die Lautsprecher', stop_all: 'Alle stoppen', volume: 'Lautstärke',
-    no_speakers: 'Keine Lautsprecher gefunden – braucht den Lautsprecher-Dienst von RadioBlock', no_more: 'Kein weiterer Sonos-Lautsprecher',
+    no_speakers: 'Keine Lautsprecher gefunden – braucht den Lautsprecher-Dienst von RadioBlock',
+    play_only: 'Lautsprecher: nur abspielen ist eingestellt. Ohne Status gibt es hier nichts anzuzeigen – die Lautsprecher steuerst du mit den RadioBlock-Aktionen, z. B. in Automatisierungen.', no_more: 'Kein weiterer Sonos-Lautsprecher',
     ed: { title: 'Überschrift (optional)', keep_case: 'Titel in GROSSBUCHSTABEN lassen' },
     cards: { party: ['RadioBlock: Party', 'Party-Stream: Song, Steuerung, Wünsche, Einstellungen'],
              speakers: ['RadioBlock: Lautsprecher', 'Sonos und AirPlay: Sender, Lautstärke, Gruppen'] },
@@ -581,7 +582,8 @@ const PS_I18N = {
     station: 'Station', foreign: 'Other source', starting: 'Starting …', unknown: 'State unknown', play: 'Play',
     take_over: 'Play RadioBlock', add_member: 'Add speaker', leave: 'Remove from group', rescan: 'Search again',
     quiet: 'Play only', quiet_sub: 'No queries to the speakers', stop_all: 'Stop all', volume: 'Volume',
-    no_speakers: 'No speakers found – needs RadioBlock\'s speaker service', no_more: 'No other Sonos speaker',
+    no_speakers: 'No speakers found – needs RadioBlock\'s speaker service',
+    play_only: 'Speakers are set to play only. Without state there is nothing to show here – control the speakers with the RadioBlock actions, e.g. in automations.', no_more: 'No other Sonos speaker',
     ed: { title: 'Title (optional)', keep_case: 'Keep ALL-CAPS titles as they are' },
     cards: { party: ['RadioBlock: Party', 'Party stream: song, controls, wishes, settings'],
              speakers: ['RadioBlock: Speakers', 'Sonos and AirPlay: station, volume, groups'] },
@@ -902,7 +904,8 @@ class RadioBlockSpeakersCard extends RbInteractive {
 
   draw() {
     const h = this._hass, t = PT(h), hub = rbHub(h), spk = rbSpeakers(h), nice = x => niceCase(x, caseOn(this._cfg));
-    if (!spk.length) { this.patch(`<style>${BASE_CSS}</style><ha-card><div class="warnbox">${t.no_speakers}</div></ha-card>`); return; }
+    // speakers without media players but a speaker service (the discover button): "play only" is set
+    if (!spk.length) { this.patch(`<style>${BASE_CSS}</style><ha-card><div class="warnbox">${hub?.keys.speakers_discover ? t.play_only : t.no_speakers}</div></ha-card>`); return; }
     const quietE = hub?.keys.speakers_quiet, quiet = on(h, quietE);
     // playing one of our streams (a speaker on another source counts as not playing: play takes it over)
     const active = x => x && ['playing', 'buffering'].includes(x.state) && !x.attributes.foreign;

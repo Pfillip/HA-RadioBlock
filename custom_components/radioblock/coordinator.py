@@ -13,7 +13,15 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .api import RadioBlockApi, RadioBlockAuthError, RadioBlockError, RadioBlockMissing
-from .const import DOMAIN, SCAN_INTERVAL_PARTY, SCAN_INTERVAL_SPEAKERS, SCAN_INTERVAL_STATIONS, SCAN_INTERVAL_SUMMARY
+from .const import (
+    CONF_PLAY_ONLY,
+    DOMAIN,
+    SCAN_INTERVAL_PARTY,
+    SCAN_INTERVAL_SPEAKER_LIST,
+    SCAN_INTERVAL_SPEAKERS,
+    SCAN_INTERVAL_STATIONS,
+    SCAN_INTERVAL_SUMMARY,
+)
 
 _LOGGER = logging.getLogger(__name__)
 DECISIONS_RETRY = 600   # seconds
@@ -94,11 +102,14 @@ class SpeakersCoordinator(DataUpdateCoordinator[dict | None]):
     """Sonos and AirPlay speakers with their Sonos groups; None while RadioBlock has no speaker service.
 
     Each look asks every speaker on the network, so it runs only every 30 s and right after a command.
-    With "play only" (quiet) RadioBlock asks no speaker and groups are not known."""
+    With "play only" (an option of the integration) only the names are needed: RadioBlock asks no speaker,
+    the list is fetched every 10 minutes and there are no media players, only the actions."""
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: RadioBlockApi) -> None:
+        self.play_only = bool(entry.options.get(CONF_PLAY_ONLY, entry.data.get(CONF_PLAY_ONLY, False)))
+        every = SCAN_INTERVAL_SPEAKER_LIST if self.play_only else SCAN_INTERVAL_SPEAKERS
         super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} speakers",
-                         update_interval=timedelta(seconds=SCAN_INTERVAL_SPEAKERS))
+                         update_interval=timedelta(seconds=every))
         self.api = api
         self._later = None
 
@@ -120,6 +131,8 @@ class SpeakersCoordinator(DataUpdateCoordinator[dict | None]):
     async def after_command(self) -> None:
         """Look again now, and once more a few seconds later: Sonos takes a moment to start or to regroup."""
         await self.async_request_refresh()
+        if self.play_only:                      # no state to show: the list is all that may have changed
+            return
         if self._later:
             self._later()
 

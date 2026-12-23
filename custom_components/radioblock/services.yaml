@@ -87,12 +87,17 @@ play_station:
       integration: radioblock
       domain: media_player
   fields:
+    speakers:
+      example: '["Living room", "Kitchen"]'
+      selector:
+        select:
+          options: []
+          multiple: true
     station:
       required: true
       example: Party
       selector:
-        state:
-          attribute: source
+        text:
     volume:
       selector:
         number:
@@ -103,3 +108,37 @@ play_station:
       default: false
       selector:
         boolean:
+
+stop_speakers:
+  target:
+    entity:
+      integration: radioblock
+      domain: media_player
+  fields:
+    speakers:
+      example: '["Living room"]'
+      selector:
+        select:
+          options: []
+          multiple: true
+
+set_speaker_volume:
+  target:
+    entity:
+      integration: radioblock
+      domain: media_player
+  fields:
+    speakers:
+      example: '["Living room"]'
+      selector:
+        select:
+          options: []
+          multiple: true
+    volume:
+      required: true
+      example: 20
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"

@@ -20,6 +20,12 @@
     },
     "party_search": {
       "service": "mdi:magnify"
+    },
+    "stop_speakers": {
+      "service": "mdi:speaker-stop"
+    },
+    "set_speaker_volume": {
+      "service": "mdi:volume-high"
     }
   }
 }

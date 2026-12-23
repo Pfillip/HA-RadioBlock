@@ -3,11 +3,12 @@
     "step": {
       "user": {
         "title": "RadioBlock",
-        "description": "Address of the RadioBlock web UI (without http://), e.g. 192.168.1.20 and port 8080. The API key is only needed if keys are set up in RadioBlock under Access – best create one named “Home Assistant”.",
+        "description": "Address of the RadioBlock web UI (without http://), e.g. 192.168.1.20 and port 8080. The API key is only needed if keys are set up in RadioBlock under Access – best create one named “Home Assistant”. Play only: RadioBlock only plays on your speakers and asks them nothing – for speakers that stutter when asked. There are no media players then; the actions choose the speakers from a list.",
         "data": {
           "host": "Host",
           "port": "Port",
-          "api_key": "API key (optional)"
+          "api_key": "API key (optional)",
+          "play_only": "Speakers: play only (no state, no media players)"
         }
       },
       "reauth_confirm": {
@@ -31,10 +32,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "API key",
-        "description": "Enter a new key. Leave empty for no key.",
+        "title": "Settings",
+        "description": "API key: leave empty for none. Play only: RadioBlock asks the speakers nothing (for speakers that stutter when asked); Home Assistant then makes no media players for them, the actions choose speakers from a list.",
         "data": {
-          "api_key": "API key"
+          "api_key": "API key",
+          "play_only": "Speakers: play only (no state, no media players)"
         }
       }
     },
@@ -119,9 +121,6 @@
       },
       "party_dj": {
         "name": "DJ announcements"
-      },
-      "speakers_quiet": {
-        "name": "Speakers: play only"
       }
     },
     "button": {
@@ -205,7 +204,10 @@
       "message": "Only Sonos speakers can be grouped."
     },
     "no_speaker": {
-      "message": "The target holds no RadioBlock speaker."
+      "message": "Choose at least one RadioBlock speaker, in the list or as target."
+    },
+    "unknown_speaker": {
+      "message": "RadioBlock knows no speaker \"{speaker}\"."
     }
   },
   "services": {
@@ -275,8 +277,12 @@
     },
     "play_station": {
       "name": "Play station on speakers",
-      "description": "Starts a RadioBlock station or the party on the target speakers. The party starts by itself if it is off.",
+      "description": "Starts a RadioBlock station or the party on the speakers from the list or the target. The party starts by itself if it is off.",
       "fields": {
+        "speakers": {
+          "name": "Speakers",
+          "description": "Speakers from the list (also with play only). Can be combined with the target."
+        },
         "station": {
           "name": "Station",
           "description": "Station from the list, or the party"
@@ -288,6 +294,30 @@
         "group": {
           "name": "As a group",
           "description": "Sonos only: join the speakers to the first one and play together"
+        }
+      }
+    },
+    "stop_speakers": {
+      "name": "Stop speakers",
+      "description": "Stops RadioBlock on the speakers.",
+      "fields": {
+        "speakers": {
+          "name": "Speakers",
+          "description": "Speakers from the list (also with play only). Can be combined with the target."
+        }
+      }
+    },
+    "set_speaker_volume": {
+      "name": "Set speaker volume",
+      "description": "Sets the volume of each speaker.",
+      "fields": {
+        "speakers": {
+          "name": "Speakers",
+          "description": "Speakers from the list (also with play only). Can be combined with the target."
+        },
+        "volume": {
+          "name": "Volume",
+          "description": "Volume in %"
         }
       }
     }

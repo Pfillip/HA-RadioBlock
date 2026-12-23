@@ -1,4 +1,4 @@
-"""Switches: ad filter per station; the party stream and its settings; "play only" for the speakers."""
+"""Switches: ad filter per station; the party stream and its settings."""
 from __future__ import annotations
 
 import time
@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from . import RadioBlockConfigEntry
 from .api import RadioBlockError
 from .const import DOMAIN
-from .entity import PartyEntity, SpeakersHubEntity, StationEntity, api_call, track_stations
+from .entity import PartyEntity, StationEntity, api_call, track_stations
 
 
 class FilterSwitch(StationEntity, SwitchEntity):
@@ -60,8 +60,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, a
             platform.async_register_entity_service(
                 name, schema, _party_service(method),
                 supports_response=SupportsResponse.ONLY if response else SupportsResponse.NONE)
-    if entry.runtime_data.speakers.data is not None:
-        async_add_entities([QuietSwitch(entry.runtime_data.speakers)])
 
 
 class PartySwitch(PartyEntity, SwitchEntity):
@@ -135,29 +133,6 @@ class PartyOptionSwitch(PartyEntity, SwitchEntity):
     async def _set(self, value: bool) -> None:
         settings = await api_call(self.coordinator.api.party_settings(**{self._setting: value}))
         self.coordinator.async_set_updated_data({**self.party, "settings": settings})
-
-    async def async_turn_on(self, **kwargs):
-        await self._set(True)
-
-    async def async_turn_off(self, **kwargs):
-        await self._set(False)
-
-
-class QuietSwitch(SpeakersHubEntity, SwitchEntity):
-    """"Play only": RadioBlock asks the speakers nothing (for speakers that stutter when asked)."""
-    _attr_icon = "mdi:cast-audio"
-    _attr_entity_category = EntityCategory.CONFIG
-
-    def __init__(self, coordinator):
-        super().__init__(coordinator, "speakers_quiet")
-
-    @property
-    def is_on(self):
-        return bool((self.coordinator.data or {}).get("quiet"))
-
-    async def _set(self, quiet: bool) -> None:
-        await api_call(self.coordinator.api.speakers_quiet(quiet))
-        await self.coordinator.after_command()
 
     async def async_turn_on(self, **kwargs):
         await self._set(True)

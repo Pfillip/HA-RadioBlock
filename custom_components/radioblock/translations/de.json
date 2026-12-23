@@ -3,11 +3,12 @@
     "step": {
       "user": {
         "title": "RadioBlock",
-        "description": "Adresse der RadioBlock-Weboberfläche (ohne http://), z. B. 192.168.1.20 und Port 8080. Den API-Schlüssel brauchst du nur, wenn in RadioBlock unter Zugriff Schlüssel angelegt sind – lege dafür am besten einen eigenen Schlüssel „Home Assistant“ an.",
+        "description": "Adresse der RadioBlock-Weboberfläche (ohne http://), z. B. 192.168.1.20 und Port 8080. Den API-Schlüssel brauchst du nur, wenn in RadioBlock unter Zugriff Schlüssel angelegt sind – lege dafür am besten einen eigenen Schlüssel „Home Assistant“ an. Nur abspielen: RadioBlock spielt nur auf deinen Lautsprechern ab und fragt sie nichts – für Lautsprecher, die beim Abfragen stottern. Dann gibt es keine Mediaplayer; die Aktionen wählen die Lautsprecher aus einer Liste.",
         "data": {
           "host": "Host",
           "port": "Port",
-          "api_key": "API-Schlüssel (optional)"
+          "api_key": "API-Schlüssel (optional)",
+          "play_only": "Lautsprecher: nur abspielen (kein Status, keine Mediaplayer)"
         }
       },
       "reauth_confirm": {
@@ -31,10 +32,11 @@
   "options": {
     "step": {
       "init": {
-        "title": "API-Schlüssel",
-        "description": "Neuen Schlüssel eintragen. Leer lassen = ohne Schlüssel.",
+        "title": "Einstellungen",
+        "description": "API-Schlüssel: leer lassen = ohne Schlüssel. Nur abspielen: RadioBlock fragt die Lautsprecher nichts (für Lautsprecher, die beim Abfragen stottern); Home Assistant legt dann keine Mediaplayer für sie an, die Aktionen wählen die Lautsprecher aus einer Liste.",
         "data": {
-          "api_key": "API-Schlüssel"
+          "api_key": "API-Schlüssel",
+          "play_only": "Lautsprecher: nur abspielen (kein Status, keine Mediaplayer)"
         }
       }
     },
@@ -119,9 +121,6 @@
       },
       "party_dj": {
         "name": "DJ-Ansagen"
-      },
-      "speakers_quiet": {
-        "name": "Lautsprecher: nur abspielen"
       }
     },
     "button": {
@@ -205,7 +204,10 @@
       "message": "Nur Sonos-Lautsprecher lassen sich gruppieren."
     },
     "no_speaker": {
-      "message": "Im Ziel ist kein RadioBlock-Lautsprecher."
+      "message": "Wähle mindestens einen RadioBlock-Lautsprecher, in der Liste oder als Ziel."
+    },
+    "unknown_speaker": {
+      "message": "RadioBlock kennt keinen Lautsprecher „{speaker}“."
     }
   },
   "services": {
@@ -275,8 +277,12 @@
     },
     "play_station": {
       "name": "Sender auf Lautsprechern abspielen",
-      "description": "Startet einen RadioBlock-Sender oder die Party auf den Ziel-Lautsprechern. Die Party startet von selbst, wenn sie aus ist.",
+      "description": "Startet einen RadioBlock-Sender oder die Party auf den Lautsprechern aus der Liste oder dem Ziel. Die Party startet von selbst, wenn sie aus ist.",
       "fields": {
+        "speakers": {
+          "name": "Lautsprecher",
+          "description": "Lautsprecher aus der Liste (auch bei „nur abspielen“). Lässt sich mit dem Ziel kombinieren."
+        },
         "station": {
           "name": "Sender",
           "description": "Sender aus der Liste, oder die Party"
@@ -288,6 +294,30 @@
         "group": {
           "name": "Als Gruppe",
           "description": "Nur Sonos: die Lautsprecher zum ersten dazunehmen und gemeinsam spielen"
+        }
+      }
+    },
+    "stop_speakers": {
+      "name": "Lautsprecher stoppen",
+      "description": "Stoppt RadioBlock auf den Lautsprechern.",
+      "fields": {
+        "speakers": {
+          "name": "Lautsprecher",
+          "description": "Lautsprecher aus der Liste (auch bei „nur abspielen“). Lässt sich mit dem Ziel kombinieren."
+        }
+      }
+    },
+    "set_speaker_volume": {
+      "name": "Lautsprecher-Lautstärke setzen",
+      "description": "Setzt die Lautstärke jedes Lautsprechers.",
+      "fields": {
+        "speakers": {
+          "name": "Lautsprecher",
+          "description": "Lautsprecher aus der Liste (auch bei „nur abspielen“). Lässt sich mit dem Ziel kombinieren."
+        },
+        "volume": {
+          "name": "Lautstärke",
+          "description": "Lautstärke in %"
         }
       }
     }

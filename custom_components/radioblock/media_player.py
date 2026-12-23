@@ -198,7 +198,7 @@ class SpeakerPlayer(CoordinatorEntity[SpeakersCoordinator], MediaPlayerEntity):
 
 async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     c = entry.runtime_data.speakers
-    if c.data is None:
+    if c.data is None or c.play_only:           # play only: the actions name the speakers, no entities
         return
     track_speakers(c, async_add_entities, lambda sid: [SpeakerPlayer(c, sid)])
     entity_platform.async_get_current_platform().async_register_entity_service(

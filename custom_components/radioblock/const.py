@@ -3,12 +3,14 @@
 DOMAIN = "radioblock"
 
 CONF_API_KEY = "api_key"
+CONF_PLAY_ONLY = "play_only"   # speakers: play only, no state, no media player entities
 DEFAULT_PORT = 8080
 
 SCAN_INTERVAL_STATIONS = 5      # seconds: live state of all stations in one request
 SCAN_INTERVAL_SUMMARY = 60      # seconds: today's numbers (heavier on the server)
 SCAN_INTERVAL_PARTY = 5         # seconds: the party stream (asks nothing outside RadioBlock)
 SCAN_INTERVAL_SPEAKERS = 30     # seconds: every look asks each speaker on the network; some stutter when asked often
+SCAN_INTERVAL_SPEAKER_LIST = 600  # seconds: "play only" needs just the names, and RadioBlock asks no speaker for them
 
 CARD_URL = "/radioblock_static/radioblock-cards.js"
 

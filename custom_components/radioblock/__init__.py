@@ -10,18 +10,18 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PORT, Platform
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import config_validation as cv, device_registry as dr, entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.typing import ConfigType
 
-from .api import RadioBlockApi
+from .api import RadioBlockApi, RadioBlockError
 from .const import CARD_URL, CONF_API_KEY, DOMAIN
 from . import services
 from .coordinator import PartyCoordinator, SpeakersCoordinator, StationsCoordinator, SummaryCoordinator
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE,
              Platform.MEDIA_PLAYER]
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -96,10 +96,35 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -
     await party.async_config_entry_first_refresh()
     await speakers.async_config_entry_first_refresh()
     entry.async_on_unload(speakers.cancel_later)
+    if speakers.data is not None and speakers.play_only and not speakers.data.get("quiet"):
+        try:                                                 # the option decides: RadioBlock asks no speaker
+            await api.speakers_quiet(True)
+            speakers.data["quiet"] = True
+        except RadioBlockError:
+            _LOGGER.warning("Could not switch RadioBlock's speakers to play only", exc_info=True)
+    _tidy_registry(hass, entry, speakers.play_only)
     entry.runtime_data = RadioBlockData(api, stations, summary, party, speakers)
+    entry.async_on_unload(speakers.async_add_listener(lambda: services.async_update_schemas(hass)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
+    services.async_update_schemas(hass)
     return True
+
+
+def _tidy_registry(hass: HomeAssistant, entry: RadioBlockConfigEntry, play_only: bool) -> None:
+    """Remove what this version no longer makes: the "play only" switch (now an option of the integration),
+    and with play only the speakers' media players and devices."""
+    hub = entry.unique_id or entry.entry_id
+    ents = er.async_get(hass)
+    for ent in er.async_entries_for_config_entry(ents, entry.entry_id):
+        uid = ent.unique_id or ""
+        if uid == f"{hub}:speakers_quiet" or (play_only and uid.startswith(f"{hub}:speaker:")):
+            ents.async_remove(ent.entity_id)
+    if play_only:
+        devs = dr.async_get(hass)
+        for dev in dr.async_entries_for_config_entry(devs, entry.entry_id):
+            if any(d == DOMAIN and i.startswith(f"{hub}:speaker:") for d, i in dev.identifiers):
+                devs.async_remove_device(dev.id)          # a speaker's device belongs to this entry only
 
 
 async def _reload(hass: HomeAssistant, entry: RadioBlockConfigEntry) -> None:
@@ -107,7 +132,10 @@ async def _reload(hass: HomeAssistant, entry: RadioBlockConfigEntry) -> None:
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -> bool:
-    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+    if ok:
+        services.async_update_schemas(hass)      # this entry's speakers leave the actions' lists
+    return ok
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -> None:

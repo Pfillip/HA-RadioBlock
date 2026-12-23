@@ -145,7 +145,6 @@ customElements.define('ha-card', class extends HTMLElement {
     volume_level: 0.2, group_members: ['media_player.bathroom'] });
   speaker('bedroom', 'Bedroom', 'idle', { kind: 'airplay', source_list: sources, volume_level: 0.03 });
   speaker('office', 'Office', 'playing', { kind: 'sonos', foreign: true, source_list: sources, volume_level: 0.25, group_members: ['media_player.office'] });
-  add('switch.radioblock_speakers_play_only', 'server', 'speakers_quiet', 'off');
   add('button.radioblock_search_speakers', 'server', 'speakers_discover', 'unknown');
   const hass = { states, entities, devices, locale: { language: 'en' }, language: 'en', callService: async () => {} };
 
