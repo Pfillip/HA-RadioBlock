@@ -95,6 +95,16 @@ class RadioBlockApi:
     async def ad_end(self, sid: str) -> dict:
         return await self._request("POST", f"/api/stations/{sid}/ad/end")
 
+    async def song_search(self, query: str, limit: int = 40) -> list[dict]:
+        """Songs of the fill folders and archives of all stations (the most complete recording of each title)."""
+        data = await self._request("GET", "/api/songs/search?" + urlencode({"q": query, "limit": limit}))
+        items = data.get("items") if isinstance(data, dict) else None
+        return [i for i in items or [] if isinstance(i, dict) and i.get("id")]
+
+    async def station_wish(self, sid: str, song_id: str) -> dict:
+        """"Your song, now": the song plays on the station at once, whole; then the programme goes on."""
+        return await self._request("POST", f"/api/stations/{quote(sid)}/wish", json={"id": song_id}, timeout=30)
+
     async def rate_song(self, title: str, rating: int | None) -> dict:
         return await self._request("PUT", "/api/songs/rating", json={"title": title, "rating": rating})
 

@@ -1,4 +1,4 @@
-"""Binary sensors: ad running, news, stream connected."""
+"""Binary sensors: ad running, news, your song playing, stream connected."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -47,6 +47,18 @@ class AdBinary(StationBinary):
                 "replacement": rep.get("title"), "reported": bool(self.station.get("open_report"))}
 
 
+class WishBinary(StationBinary):
+    """"Your song, now": on while a chosen song plays on the station instead of the programme."""
+
+    def __init__(self, coordinator, sid):
+        super().__init__(coordinator, sid, "wish", "wish", icon="mdi:music-note-plus")
+
+    @property
+    def extra_state_attributes(self):
+        title = self.station.get("wish")
+        return {"title": None if title in (None, "…") else title}
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     c = entry.runtime_data.stations
     track_stations(c, async_add_entities, lambda sid: [
@@ -54,4 +66,4 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, a
         StationBinary(c, sid, "news", "in_news", icon="mdi:newspaper-variant-outline"),
         StationBinary(c, sid, "connected", "connected", device_class=BinarySensorDeviceClass.CONNECTIVITY,
                       category=EntityCategory.DIAGNOSTIC),
-    ])
+    ] + ([WishBinary(c, sid)] if "wish" in (c.data.get(sid) or {}) else []))   # RadioBlock with "your song, now"

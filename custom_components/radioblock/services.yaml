@@ -142,3 +142,21 @@ set_speaker_volume:
           min: 0
           max: 100
           unit_of_measurement: "%"
+
+play_song:
+  target:
+    entity:
+      integration: radioblock
+  fields:
+    station:
+      example: bigFM 2010er
+      selector:
+        text:
+    song:
+      example: Rihanna Only Girl
+      selector:
+        text:
+    song_id:
+      advanced: true
+      selector:
+        text:

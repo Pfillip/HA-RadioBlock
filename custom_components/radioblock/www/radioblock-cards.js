@@ -8,7 +8,7 @@
  *
  * The integration loads this file on every dashboard by itself; no resource needs to be added.
  */
-const RB_VERSION = '0.6.0';
+const RB_VERSION = '0.7.0';
 const DOMAIN = 'radioblock';
 
 const I18N = {
@@ -32,7 +32,9 @@ const I18N = {
     dec: { plan: 'Ersatz geplant', plan_none: 'Kein Ersatz-Song gefunden', resume: 'Unterbrochener Song läuft weiter',
            cut: s => `Werbung herausgeschnitten: ${s} s`, insert: 'Extra-Song füllt Vorlauf auf', replace: 'Ersatz beginnt', skip: 'Song ausgelassen' },
     tempo: 'Tempo', beat_in: f => `Takt-Einstieg, ${f} s Blende`, candidates: n => `${n} Kandidaten`,
-    ed: { entity: 'Sender (eine seiner Entitäten)', name: 'Name (optional)', hide_report: 'Knöpfe „Werbung jetzt!“ / „vorbei“ ausblenden', hide_details: 'Vorlauf und letzte Entscheidung ausblenden', image: 'Bild statt Grafik (URL, z. B. /local/logo.png)',
+    wish: 'Dein Song', song_now: 'Dein Song – jetzt', song_playing: 'Dein Song läuft', song_search: 'Song suchen …',
+    song_none: 'Nichts gefunden', song_incomplete: 'unvollständig', song_hint: 'Spielt sofort, ganz – danach geht das Programm weiter',
+    ed: { entity: 'Sender (eine seiner Entitäten)', name: 'Name (optional)', hide_report: 'Knöpfe „Werbung jetzt!“ / „vorbei“ ausblenden', hide_details: 'Vorlauf und letzte Entscheidung ausblenden', hide_song: 'Knopf „Dein Song – jetzt“ ausblenden', image: 'Bild statt Grafik (URL, z. B. /local/logo.png)',
           keep_case: 'Titel in GROSSBUCHSTABEN lassen', title: 'Überschrift (optional)' },
     cards: {
       station: ['RadioBlock: Sender', 'Ein Sender: Titel, Live, Werbung/Ersatz, Bewertung, Melden, Filter, Vorlauf, letzte Entscheidung'],
@@ -59,7 +61,9 @@ const I18N = {
     dec: { plan: 'Replacement planned', plan_none: 'No replacement song found', resume: 'Interrupted song continues',
            cut: s => `Ad cut out: ${s} s`, insert: 'Extra song fills the lead', replace: 'Replacement starts', skip: 'Song skipped' },
     tempo: 'Tempo', beat_in: f => `on the beat, ${f} s fade`, candidates: n => `${n} candidates`,
-    ed: { entity: 'Station (any of its entities)', name: 'Name (optional)', hide_report: 'Hide “ad now” / “ad over” buttons', hide_details: 'Hide lead time and last decision', image: 'Picture instead of the graphic (URL, e.g. /local/logo.png)',
+    wish: 'Your song', song_now: 'Your song – now', song_playing: 'Your song is playing', song_search: 'Search song …',
+    song_none: 'Nothing found', song_incomplete: 'incomplete', song_hint: 'Plays at once, whole – then the programme goes on',
+    ed: { entity: 'Station (any of its entities)', name: 'Name (optional)', hide_report: 'Hide “ad now” / “ad over” buttons', hide_details: 'Hide lead time and last decision', hide_song: 'Hide the “your song – now” button', image: 'Picture instead of the graphic (URL, e.g. /local/logo.png)',
           keep_case: 'Keep ALL-CAPS titles as they are', title: 'Title (optional)' },
     cards: {
       station: ['RadioBlock: Station', 'One station: title, live, ad/replacement, rating, report, filter, lead, last decision'],
@@ -249,8 +253,29 @@ class RbBase extends HTMLElement {
   }
 }
 
+/** Shared: no new picture while you type, choose or drag; the picture follows once you let go. */
+class RbInteractive extends RbBase {
+  busy() { const a = this.shadowRoot.activeElement; return a && ['INPUT', 'SELECT'].includes(a.tagName); }
+  render() {
+    if (this.busy()) { this._dirty = true; return; }
+    this._dirty = false;
+    this.draw();
+  }
+  afterDraw() {
+    this.shadowRoot.querySelectorAll('input, select').forEach(el => this.on(el, 'blur', 'redraw', () => {
+      setTimeout(() => { if (this._dirty && !this.busy()) this.render(); }, 50);
+    }));
+  }
+  svc(domain, service, data = {}, target = {}) {
+    return this._hass.callService(domain, service, data, target).catch(err => {
+      this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: err.message || String(err) }, bubbles: true, composed: true }));
+    });
+  }
+  panel(name) { this._panel = this._panel === name ? null : name; this.draw(); }
+}
+
 /* ---------- one station: header, big title, picture with live line and rating, actions, details ---------- */
-class RadioBlockStationCard extends RbBase {
+class RadioBlockStationCard extends RbInteractive {
   static getConfigForm() {
     return {
       schema: [
@@ -259,6 +284,7 @@ class RadioBlockStationCard extends RbBase {
         { name: 'image', selector: { text: {} } },
         { name: 'hide_report', selector: { boolean: {} } },
         { name: 'hide_details', selector: { boolean: {} } },
+        { name: 'hide_song', selector: { boolean: {} } },
         { name: 'keep_case', selector: { boolean: {} } },
       ],
       computeLabel: s => T(document.querySelector('home-assistant')?.hass).ed[s.name],
@@ -304,7 +330,17 @@ class RadioBlockStationCard extends RbBase {
     return { main, sub: bits.filter(Boolean).join(' · ') };
   }
 
-  render() {
+  /** "Your song, now": search as you type (a moment after the last key), via Home Assistant. */
+  songSearch(eid, q) {
+    clearTimeout(this._songT);
+    this._songQ = q;
+    if (q.trim().length < 2) { this._hits = null; this.draw(); return; }
+    this._songT = setTimeout(() => this._hass.callWS({ type: 'radioblock/song_search', entity_id: eid, query: q, limit: 40 })
+      .then(r => { if (this._songQ === q) { this._hits = r.items || []; this.draw(); } })
+      .catch(err => this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: err.message || String(err) }, bubbles: true, composed: true }))), 300);
+  }
+
+  draw() {
     const h = this._hass, t = this.t, lang = langOf(h), s = this.station(h), cfg = this._cfg, nice = x => niceCase(x, caseOn(cfg));
     clearInterval(this._tick); this._tick = null;
     if (!s) {
@@ -317,17 +353,20 @@ class RadioBlockStationCard extends RbBase {
     const adAttr = st(h, k.ad)?.attributes || {}, nowAttr = st(h, k.now_playing)?.attributes || {}, stAttr = st(h, k.state)?.attributes || {};
     const lead = val(h, k.lead), la = st(h, k.lead)?.attributes || {};
     const rating = val(h, k.rating), dislike = nowAttr.in_dislike, live = nowAttr.live_title, reported = !!adAttr.reported;
-    const canRate = rating !== null && !ad && !rep;
+    const wishOn = on(h, k.wish), wishTitle = st(h, k.wish)?.attributes?.title;
+    const canRate = rating !== null && !ad && !rep && !wishOn;
 
     // what you hear: the replacement song while one runs, else the station's title
-    const hearing = rep ? '♪ ' + rep : listen;
-    const mood = ad ? 'ad' : dislike ? 'skip' : news ? 'news' : state && state !== 'playing' ? 'wait' : !state ? 'off' : 'prog';
-    const modeChip = { ad: [t.ad, 'c-ad', 'mdi:advertisements'], skip: [t.skipped_short, 'c-warn', 'mdi:skip-next'],
+    const hearing = wishOn ? '♪ ' + (wishTitle || '…') : rep ? '♪ ' + rep : listen;
+    const mood = wishOn ? 'wish' : ad ? 'ad' : dislike ? 'skip' : news ? 'news' : state && state !== 'playing' ? 'wait' : !state ? 'off' : 'prog';
+    const modeChip = { wish: [t.wish, 'c-ok', 'mdi:music-note-plus'], ad: [t.ad, 'c-ad', 'mdi:advertisements'], skip: [t.skipped_short, 'c-warn', 'mdi:skip-next'],
       news: [t.news, 'c-news', 'mdi:newspaper-variant-outline'], wait: [t.state[state] || state, 'c-warn', 'mdi:timer-sand'],
       off: [t.offline, 'c-off', 'mdi:radio-off'], prog: [t.program, 'c-ok', 'mdi:radio'] }[mood];
 
     let flag = '';
-    if (ad) {
+    if (wishOn) {
+      flag = `<div class="flag c-ok"><ha-icon icon="mdi:music-note-plus"></ha-icon><span>${t.wish}</span></div>`;
+    } else if (ad) {
       const src = t.source[adAttr.source] || adAttr.source || '';
       flag = `<div class="flag c-ad"><ha-icon icon="mdi:advertisements-off"></ha-icon><span>${rep ? t.ad_replaced : t.ad_quiet}${adAttr.started
         ? ` · ${t.since} <span class="since">${mmss((Date.now() - Date.parse(adAttr.started)) / 1000)}</span>` : ''}${src ? ` · ${esc(src)}` : ''}</span></div>`;
@@ -353,6 +392,20 @@ class RadioBlockStationCard extends RbBase {
       la.adjusting ? t.adjusting : null, la.underruns ? t.underruns(la.underruns) : null, la.output_ok === false ? t.out_off : null,
       la.cuts ? t.cuts(la.cuts, mmss(la.cut_seconds || 0)) : null].filter(Boolean).join(' · ');
     const dec = k.last_decision && val(h, k.last_decision) ? this.decisionHtml(h, k) : null;   // hidden while RadioBlock has none (or is older)
+
+    // "your song, now": only with a RadioBlock that has it (the station then has the "your song" sensor)
+    const songOn = !!k.wish && !cfg.hide_song;
+    if (wishOn) this._songOpen = false;
+    const hits = this._hits;
+    const songPanel = songOn && this._songOpen ? `<div class="songp">
+        <input class="search" type="search" placeholder="${esc(t.song_search)}" aria-label="${esc(t.song_search)}" value="${esc(this._songQ || '')}">
+        <div class="s muted">${t.song_hint}</div>
+        ${hits ? `<div class="hits">${hits.length ? hits.map(x => `<button class="hit" data-id="${esc(x.id)}">
+            <ha-icon icon="${x.rating === -1 ? 'mdi:thumb-down-outline' : x.rating === 1 ? 'mdi:thumb-up-outline' : 'mdi:music-note'}"></ha-icon>
+            <span class="ell"><span class="p ell">${esc(nice(x.title))}</span>
+            <span class="s muted ell">${[x.seconds ? mmss(x.seconds) : null, x.station_name, x.incomplete ? t.song_incomplete : null].filter(Boolean).map(esc).join(' · ')}</span></span>
+          </button>`).join('') : `<div class="s muted">${t.song_none}</div>`}</div>` : ''}
+      </div>` : '';
 
     this.patch(`<style>${BASE_CSS}
       :host { container-type: inline-size; }
@@ -410,6 +463,18 @@ class RadioBlockStationCard extends RbBase {
       .info .k { font-size: 12px; line-height: 16px; } .info .v { font-size: 16px; line-height: 22px; }
       .info .s { font-size: 12px; line-height: 16px; white-space: normal; }
       .err { color: var(--error-color); font-size: 12px; }
+      .act.song { width: 100%; }
+      .act.song.open { border-color: var(--primary-color); color: var(--primary-color); }
+      .songp { display: flex; flex-direction: column; gap: 6px; }
+      .search { all: unset; box-sizing: border-box; width: 100%; font-size: 14px; padding: 10px 12px; border-radius: 4px 4px 0 0;
+                background: var(--input-fill-color, rgba(127,127,127,.08)); border-bottom: 1px solid var(--secondary-text-color); color: var(--primary-text-color); }
+      .search:focus { border-bottom-color: var(--primary-color); }
+      .hits { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; }
+      .hit { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 6px 4px; border-radius: 8px; cursor: pointer; min-width: 0; }
+      .hit:hover { background: rgba(127,127,127,.12); }
+      .hit ha-icon { --mdc-icon-size: 20px; color: var(--secondary-text-color); flex: none; }
+      .hit > span { display: flex; flex-direction: column; min-width: 0; }
+      .hit .p { font-size: 14px; line-height: 20px; } .hit .s, .songp > .s { font-size: 12px; line-height: 16px; }
     </style>
     <ha-card>
       <div class="row head">
@@ -434,6 +499,8 @@ class RadioBlockStationCard extends RbBase {
         <button class="act end" ${reported ? '' : 'disabled'}><ha-icon icon="mdi:check"></ha-icon>${t.ad_over}</button>` : ''}
         <button class="act flt"><ha-icon icon="${filter ? 'mdi:filter-remove-outline' : 'mdi:filter-outline'}"></ha-icon>${filter ? t.filter_turn_off : t.filter_turn_on}</button>
       </div>
+      ${songOn ? `<button class="act song ${this._songOpen ? 'open' : ''}" ${wishOn ? 'disabled' : ''}><ha-icon icon="mdi:music-note-plus"></ha-icon>${wishOn ? t.song_playing : t.song_now}</button>` : ''}
+      ${songPanel}
       ${cfg.hide_details ? '' : `
       <div class="info" data-e="${esc(k.lead)}">
         <div class="shape c-off"><ha-icon icon="mdi:timer-sand"></ha-icon></div>
@@ -451,6 +518,19 @@ class RadioBlockStationCard extends RbBase {
     this.bind('.rep', () => this.call('button', 'press', k.ad_start));
     this.bind('.end', () => this.call('button', 'press', k.ad_end));
     this.bind('.flt', () => this.call('switch', filter ? 'turn_off' : 'turn_on', k.filter));
+    this.bind('.song', () => {
+      this._songOpen = !this._songOpen; this._focusSong = this._songOpen; this.draw();
+    });
+    this.bind('.hit', el => {
+      this.svc(DOMAIN, 'play_song', { song_id: el.dataset.id }, { entity_id: k.state });
+      this._songOpen = false; this._hits = null; this._songQ = ''; this.draw();
+    });
+    const inp = this.shadowRoot.querySelector('.songp .search');
+    if (inp) {
+      this.on(inp, 'input', 'song', () => this.songSearch(k.state, inp.value));
+      if (this._focusSong) { this._focusSong = false; inp.focus(); }
+    }
+    this.afterDraw();
     this.bind('[data-e]', el => this.moreInfo(el.dataset.e));
     if (ad && adAttr.started) {
       const el = this.shadowRoot.querySelector('.since'), t0 = Date.parse(adAttr.started);
@@ -642,27 +722,6 @@ const PS_CSS = `
   .search:focus { border-bottom-color: var(--primary-color); }
   .hits { max-height: 260px; overflow-y: auto; }
 `;
-
-/** Shared: no new picture while you type, choose or drag; the picture follows once you let go. */
-class RbInteractive extends RbBase {
-  busy() { const a = this.shadowRoot.activeElement; return a && ['INPUT', 'SELECT'].includes(a.tagName); }
-  render() {
-    if (this.busy()) { this._dirty = true; return; }
-    this._dirty = false;
-    this.draw();
-  }
-  afterDraw() {
-    this.shadowRoot.querySelectorAll('input, select').forEach(el => this.on(el, 'blur', 'redraw', () => {
-      setTimeout(() => { if (this._dirty && !this.busy()) this.render(); }, 50);
-    }));
-  }
-  svc(domain, service, data = {}, target = {}) {
-    return this._hass.callService(domain, service, data, target).catch(err => {
-      this.dispatchEvent(new CustomEvent('hass-notification', { detail: { message: err.message || String(err) }, bubbles: true, composed: true }));
-    });
-  }
-  panel(name) { this._panel = this._panel === name ? null : name; this.draw(); }
-}
 
 /* ---------- the party stream ---------- */
 class RadioBlockPartyCard extends RbInteractive {

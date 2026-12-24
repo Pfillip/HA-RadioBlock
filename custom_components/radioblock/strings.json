@@ -104,6 +104,9 @@
       },
       "connected": {
         "name": "Stream connected"
+      },
+      "wish": {
+        "name": "Your song"
       }
     },
     "switch": {
@@ -208,6 +211,18 @@
     },
     "unknown_speaker": {
       "message": "RadioBlock knows no speaker \"{speaker}\"."
+    },
+    "no_station": {
+      "message": "No RadioBlock station found \"{station}\"."
+    },
+    "one_station": {
+      "message": "Choose exactly one station."
+    },
+    "no_song_given": {
+      "message": "Give search words or a song ID."
+    },
+    "no_song": {
+      "message": "No song found for \"{song}\"."
     }
   },
   "services": {
@@ -318,6 +333,24 @@
         "volume": {
           "name": "Volume",
           "description": "Volume in %"
+        }
+      }
+    },
+    "play_song": {
+      "name": "Play your song now",
+      "description": "Plays a song on a station at once, whole, with a crossfade in and out; the programme waits and goes on where it was. One song at a time.",
+      "fields": {
+        "station": {
+          "name": "Station",
+          "description": "The station (or choose it as target)"
+        },
+        "song": {
+          "name": "Song",
+          "description": "Search words, e.g. artist and title; the best hit plays"
+        },
+        "song_id": {
+          "name": "Song ID",
+          "description": "Exact song from the song search, instead of search words"
         }
       }
     }

@@ -1,4 +1,5 @@
-"""Actions for automations that are not bound to one entity: play a station on speakers, stop them, set their volume.
+"""Actions for automations that are not bound to one entity: play a station on speakers, stop them, set their volume;
+play a song on a station now ("your song, now").
 
 The speakers come from the target (media players), from the "speakers" list, or both; the list also works with
 "play only", where there are no media players. The lists of stations and speakers in the action editor follow
@@ -12,13 +13,15 @@ from pathlib import Path
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, ServiceCall, ServiceResponse, SupportsResponse, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_extract_entity_ids, async_set_service_schema
 from homeassistant.util.yaml import load_yaml
 
 from .const import DOMAIN, PARTY_SOURCE_ID
+from .api import RadioBlockError
 from .entity import api_call
 
 MARK = ":speaker:"
@@ -42,6 +45,12 @@ PLAY_STATION_SCHEMA = _schema({
 })
 STOP_SCHEMA = _schema({})
 VOLUME_SCHEMA = _schema({vol.Required("volume"): vol.All(vol.Coerce(int), vol.Range(min=0, max=100))})
+
+
+PLAY_SONG_SCHEMA = vol.Schema({vol.Remove("metadata"): dict, **_TARGET,
+                               vol.Optional("station"): cv.string,
+                               vol.Optional("song"): cv.string,
+                               vol.Optional("song_id"): cv.string})
 
 
 def _loaded(hass: HomeAssistant) -> list:
@@ -170,8 +179,72 @@ async def _volume(hass: HomeAssistant, call: ServiceCall) -> None:
     await targets[0][0].speakers.after_command()
 
 
+def _station_of_entity(hass: HomeAssistant, eid: str) -> tuple[object, str] | None:
+    """(the entry's data, station id) of any entity of a RadioBlock station."""
+    ent = er.async_get(hass).async_get(eid)
+    entry = hass.config_entries.async_get_entry(ent.config_entry_id) if ent and ent.config_entry_id else None
+    if ent is None or ent.platform != DOMAIN or entry is None or getattr(entry, "runtime_data", None) is None:
+        return None
+    hub = entry.unique_id or entry.entry_id
+    rest = (ent.unique_id or "").removeprefix(f"{hub}:")
+    sid = rest.rsplit(":", 1)[0] if ":" in rest else ""
+    return (entry.runtime_data, sid) if sid in (entry.runtime_data.stations.data or {}) else None
+
+
+async def _station(hass: HomeAssistant, call: ServiceCall) -> tuple[object, str]:
+    """The one station of the target (an entity of it) or of the "station" field (its name or id)."""
+    found: list[tuple[object, str]] = []
+    if any(call.data.get(k) for k in ("entity_id", "device_id", "area_id", "floor_id", "label_id")):
+        first = next(iter(inspect.signature(async_extract_entity_ids).parameters))
+        ids = await (async_extract_entity_ids(hass, call) if first == "hass" else async_extract_entity_ids(call))
+        for eid in sorted(ids):
+            hit = _station_of_entity(hass, eid)
+            if hit and not any(d is hit[0] and sid == hit[1] for d, sid in found):
+                found.append(hit)
+    wanted = (call.data.get("station") or "").strip().lower()
+    if wanted:
+        for d in _loaded(hass):
+            for sid, row in (d.stations.data or {}).items():
+                if wanted in (sid.lower(), str(row.get("name") or "").lower()) \
+                        and not any(x is d and y == sid for x, y in found):
+                    found.append((d, sid))
+    if not found:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_station",
+                                 translation_placeholders={"station": call.data.get("station") or ""})
+    if len(found) > 1:
+        raise HomeAssistantError(translation_domain=DOMAIN, translation_key="one_station")
+    return found[0]
+
+
+def best_song(items: list[dict], query: str) -> dict | None:
+    """The hit that fits a search best: same title first, then playable, complete, not rated bad, shortest title."""
+    q = " ".join(query.lower().split())
+    def rank(i: dict):
+        title = " ".join(str(i.get("title") or "").lower().split())
+        return (title != q, i.get("enabled") is False, bool(i.get("incomplete")), i.get("rating") == -1, len(title))
+    return min(items, key=rank) if items else None
+
+
+async def _play_song(hass: HomeAssistant, call: ServiceCall) -> ServiceResponse:
+    data, sid = await _station(hass, call)
+    song_id = (call.data.get("song_id") or "").strip()
+    if not song_id:
+        query = (call.data.get("song") or "").strip()
+        if not query:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_song_given")
+        hit = best_song(await api_call(data.api.song_search(query)), query)
+        if hit is None:
+            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="no_song",
+                                     translation_placeholders={"song": query})
+        song_id = hit["id"]
+    res = await api_call(data.api.station_wish(sid, song_id))
+    await data.stations.async_request_refresh()
+    return {"station": sid, "title": res.get("title"), "seconds": res.get("seconds"), "missed": res.get("missed") or 0}
+
+
 ACTIONS = {"play_station": (_play_station, PLAY_STATION_SCHEMA), "stop_speakers": (_stop, STOP_SCHEMA),
-           "set_speaker_volume": (_volume, VOLUME_SCHEMA)}
+           "set_speaker_volume": (_volume, VOLUME_SCHEMA), "play_song": (_play_song, PLAY_SONG_SCHEMA)}
+RESPONSE = {"play_song": SupportsResponse.OPTIONAL}
 _YAML = "services_yaml"
 _SHOWN = "services_shown"
 
@@ -180,10 +253,31 @@ def async_register(hass: HomeAssistant) -> None:
     if hass.services.has_service(DOMAIN, "play_station"):
         return
     for name, (handler, schema) in ACTIONS.items():
-        async def run(call: ServiceCall, handler=handler) -> None:
-            await handler(hass, call)
+        async def run(call: ServiceCall, handler=handler):
+            return await handler(hass, call)
 
-        hass.services.async_register(DOMAIN, name, run, schema=schema)
+        hass.services.async_register(DOMAIN, name, run, schema=schema,
+                                     supports_response=RESPONSE.get(name, SupportsResponse.NONE))
+    websocket_api.async_register_command(hass, ws_song_search)
+
+
+@websocket_api.websocket_command({vol.Required("type"): "radioblock/song_search", vol.Required("entity_id"): cv.entity_id,
+                                  vol.Optional("query", default=""): cv.string,
+                                  vol.Optional("limit", default=40): vol.All(int, vol.Range(min=1, max=200))})
+@websocket_api.async_response
+async def ws_song_search(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    """Song search for the station card: songs of the RadioBlock the station (any of its entities) belongs to."""
+    hit = _station_of_entity(hass, msg["entity_id"])
+    if hit is None:
+        connection.send_error(msg["id"], "not_found", "not a RadioBlock station")
+        return
+    try:
+        items = await hit[0].api.song_search(msg["query"], msg["limit"])
+    except RadioBlockError as err:
+        connection.send_error(msg["id"], "radioblock", str(err))
+        return
+    keep = ("id", "title", "seconds", "source", "station_name", "incomplete", "enabled", "rating", "bpm")
+    connection.send_result(msg["id"], {"items": [{k: i.get(k) for k in keep} for i in items]})
 
 
 async def _yaml(hass: HomeAssistant) -> dict:
@@ -213,7 +307,12 @@ async def _update_schemas(hass: HomeAssistant) -> None:
         for sid, sp in sorted(((d.speakers.data or {}).get("speakers") or {}).items(),
                               key=lambda kv: str(kv[1].get("name") or kv[0]).lower()):
             speakers.setdefault(sid, str(sp.get("name") or sid))
-    shown = (tuple(stations), tuple(speakers.items()))
+    channels: list[str] = []                          # the stations themselves, for play_song
+    for d in datas:
+        for row in (d.stations.data or {}).values():
+            if row.get("name") and row["name"] not in channels:
+                channels.append(str(row["name"]))
+    shown = (tuple(stations), tuple(speakers.items()), tuple(channels))
     store = hass.data.setdefault(DOMAIN, {})
     if store.get(_SHOWN) == shown:
         return
@@ -226,5 +325,6 @@ async def _update_schemas(hass: HomeAssistant) -> None:
         if "speakers" in fields:
             fields["speakers"]["selector"] = {"select": {"options": speaker_opts, "multiple": True}}
         if "station" in fields:
-            fields["station"]["selector"] = {"select": {"options": stations, "custom_value": True}}
+            fields["station"]["selector"] = {"select": {"options": channels if name == "play_song" else stations,
+                                                        "custom_value": True}}
         async_set_service_schema(hass, DOMAIN, name, desc)

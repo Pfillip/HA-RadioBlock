@@ -26,6 +26,9 @@
     },
     "set_speaker_volume": {
       "service": "mdi:volume-high"
+    },
+    "play_song": {
+      "service": "mdi:music-note-plus"
     }
   }
 }

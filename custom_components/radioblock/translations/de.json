@@ -104,6 +104,9 @@
       },
       "connected": {
         "name": "Stream verbunden"
+      },
+      "wish": {
+        "name": "Dein Song"
       }
     },
     "switch": {
@@ -208,6 +211,18 @@
     },
     "unknown_speaker": {
       "message": "RadioBlock kennt keinen Lautsprecher „{speaker}“."
+    },
+    "no_station": {
+      "message": "Kein RadioBlock-Sender „{station}“ gefunden."
+    },
+    "one_station": {
+      "message": "Wähle genau einen Sender."
+    },
+    "no_song_given": {
+      "message": "Gib Suchwörter oder eine Song-ID an."
+    },
+    "no_song": {
+      "message": "Kein Song zu „{song}“ gefunden."
     }
   },
   "services": {
@@ -318,6 +333,24 @@
         "volume": {
           "name": "Lautstärke",
           "description": "Lautstärke in %"
+        }
+      }
+    },
+    "play_song": {
+      "name": "Dein Song – jetzt",
+      "description": "Spielt einen Song sofort auf einem Sender, ganz und mit Überblendung hinein und heraus; das Programm wartet und geht danach dort weiter. Immer nur ein Song.",
+      "fields": {
+        "station": {
+          "name": "Sender",
+          "description": "Der Sender (oder als Ziel wählen)"
+        },
+        "song": {
+          "name": "Song",
+          "description": "Suchwörter, z. B. Interpret und Titel; der beste Treffer spielt"
+        },
+        "song_id": {
+          "name": "Song-ID",
+          "description": "Genauer Song aus der Song-Suche, statt Suchwörtern"
         }
       }
     }

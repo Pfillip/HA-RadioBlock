@@ -69,6 +69,7 @@
 - 📻 **A device per station** – state, what you hear, what replaces the ads, lead time, news, ads and the last decision, each as an entity for your automations.
 - 🖼️ **Song covers** – the cover of what the stream sends right now, also of the replacement song, as an image entity that works away from home too.
 - 🎛️ **Control** – turn the ad filter on and off, report an ad and its end, rate the song you hear 👍 😐 👎.
+- 🎵 **Your song – now** – pick a song and it plays on the station at once, whole, with a crossfade in and out; the programme waits and goes on where it was. From the station card or as an action.
 - 🎉 **Party** – start and stop RadioBlock's party stream, skip, sleep timer, guest wishes (approve, decline, remove), add songs from its pool, energy curve, megamix and DJ announcements.
 - 🔊 **Speakers** – the Sonos and AirPlay speakers RadioBlock plays on, as media players: station as source, volume, Sonos groups (join, leave, group volume). Or *play only*: no queries to the speakers, actions only.
 - 🃏 **Five cards** – a station card in the style of a media player, an overview of all stations, today's numbers, the party and the speakers. The integration loads them itself, no resource to add; set up in the visual editor.
@@ -147,6 +148,8 @@ type: custom:radioblock-speakers-card
 
 The station's name with two chips – *Programme*, *Ad* or *News*, and *Filter on/off* – then the title you hear, large. Below it the cover, blurred as the background too, with the rating buttons on the right. While an ad is replaced, the title is the replacement song (♪) and a red badge says since when and who found the ad (AI, recognised, marker, jingle, reported). At the bottom of the picture, what is live on air right now and how far ahead. Then **Ad now!**, **Ad over** and **Turn filter off/on**, the lead time with its target and the cuts, and the last decision RadioBlock made, for example *Replacement planned: "…" · 124 BPM / 122 BPM · Tempo +1.6 % · on the beat, 1.5 s fade · 86 candidates*.
 
+**Your song – now** opens a search over the songs of all stations (fill folders and archives); tap a hit and it plays at once, whole, then the programme goes on where it was. While it plays, the chip and the badge say *Your song* and the button is locked – one song at a time. The button needs a RadioBlock with this feature.
+
 A second tap on the chosen rating takes it back. Tap the title, a chip or a line for its more-info dialog.
 
 | Option | Type | Default | What it does |
@@ -156,6 +159,7 @@ A second tap on the chosen rating takes it back. Tap the title, a chip or a line
 | `image` | URL | – | A picture for songs without a cover, for example a station logo in `config/www/` (`/local/logo.png`) |
 | `hide_report` | boolean | `false` | Hide **Ad now!** and **Ad over** |
 | `hide_details` | boolean | `false` | Hide the lead time and the last decision |
+| `hide_song` | boolean | `false` | Hide **Your song – now** |
 | `keep_case` | boolean | `false` | Keep ALL-CAPS titles as the station sends them |
 
 ### Overview card
@@ -207,6 +211,7 @@ Each station is a device; the names follow the language of Home Assistant.
 | Cover | image | Cover of the title sent right now. Attributes: `title`, `has_cover` |
 | Ad | binary sensor | On while an ad runs. Attributes: `started`, `source`, `replacement`, `reported` |
 | News | binary sensor | On during the news |
+| Your song | binary sensor | On while a song chosen with *your song – now* plays. Attribute: `title` |
 | Stream connected | binary sensor | Connection to the source stream (diagnostic) |
 | Ad filter | switch | On = filter, off = bypass |
 | Report ad / Ad over | button | Report an ad from now on, and its end |
@@ -249,6 +254,7 @@ With **Speakers: play only** (under *Configure*) RadioBlock asks the speakers no
 | `radioblock.stop_speakers` | speakers, or none | `speakers` (from the list) |
 | `radioblock.set_speaker_volume` | speakers, or none | `speakers` (from the list), `volume` (%) |
 | `radioblock.set_group_volume` | a speaker | `volume_level` 0–1, for its whole Sonos group |
+| `radioblock.play_song` | a station (any of its entities), or none | `station` (from the list, if no target), `song` (search words – the best hit plays) or `song_id`; returns `title`, `seconds` and `missed` (seconds of programme that ran on unheard) |
 
 The `speakers` list holds every speaker RadioBlock knows, also with *play only*, where there are no media players to target. In YAML it takes the speaker's name or id; list and target can be combined.
 

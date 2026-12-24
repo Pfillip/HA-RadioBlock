@@ -21,7 +21,7 @@ from .coordinator import PartyCoordinator, SpeakersCoordinator, StationsCoordina
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE,
              Platform.MEDIA_PLAYER]
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -104,7 +104,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -
             _LOGGER.warning("Could not switch RadioBlock's speakers to play only", exc_info=True)
     _tidy_registry(hass, entry, speakers.play_only)
     entry.runtime_data = RadioBlockData(api, stations, summary, party, speakers)
-    entry.async_on_unload(speakers.async_add_listener(lambda: services.async_update_schemas(hass)))
+    for c in (speakers, stations):             # the actions' lists of stations and speakers follow RadioBlock
+        entry.async_on_unload(c.async_add_listener(lambda: services.async_update_schemas(hass)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_reload))
     services.async_update_schemas(hass)
