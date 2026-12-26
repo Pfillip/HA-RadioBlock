@@ -8,7 +8,7 @@
  *
  * The integration loads this file on every dashboard by itself; no resource needs to be added.
  */
-const RB_VERSION = '0.8.0';
+const RB_VERSION = '0.9.0';
 const DOMAIN = 'radioblock';
 
 const I18N = {
@@ -34,7 +34,8 @@ const I18N = {
     tempo: 'Tempo', beat_in: f => `Takt-Einstieg, ${f} s Blende`, candidates: n => `${n} Kandidaten`,
     wish: 'Dein Song', song_now: 'Dein Song – jetzt', song_playing: 'Dein Song läuft', song_search: 'Song suchen …',
     song_none: 'Nichts gefunden', song_incomplete: 'unvollständig', song_hint: 'Spielt sofort, ganz – danach geht das Programm weiter',
-    ed: { entity: 'Sender (eine seiner Entitäten)', name: 'Name (optional)', hide_report: 'Knöpfe „Werbung jetzt!“ / „vorbei“ ausblenden', hide_details: 'Vorlauf und letzte Entscheidung ausblenden', hide_song: 'Knopf „Dein Song – jetzt“ ausblenden', image: 'Bild statt Grafik (URL, z. B. /local/logo.png)',
+    ns_next: 'Kommende Nachrichten überspringen', ns_in: 'in', ns_now: 'Nachrichten überspringen', ns_asked: 'Wird übersprungen …', ns_skipping: 'Nachrichten übersprungen',
+    ed: { entity: 'Sender (eine seiner Entitäten)', name: 'Name (optional)', hide_report: 'Knöpfe „Werbung jetzt!“ / „vorbei“ ausblenden', hide_details: 'Vorlauf und letzte Entscheidung ausblenden', hide_song: 'Knopf „Dein Song – jetzt“ ausblenden', hide_news_skip: 'Knopf „Nachrichten überspringen“ ausblenden', image: 'Bild statt Grafik (URL, z. B. /local/logo.png)',
           keep_case: 'Titel in GROSSBUCHSTABEN lassen', title: 'Überschrift (optional)' },
     cards: {
       station: ['RadioBlock: Sender', 'Ein Sender: Titel, Live, Werbung/Ersatz, Bewertung, Melden, Filter, Vorlauf, letzte Entscheidung'],
@@ -63,7 +64,8 @@ const I18N = {
     tempo: 'Tempo', beat_in: f => `on the beat, ${f} s fade`, candidates: n => `${n} candidates`,
     wish: 'Your song', song_now: 'Your song – now', song_playing: 'Your song is playing', song_search: 'Search song …',
     song_none: 'Nothing found', song_incomplete: 'incomplete', song_hint: 'Plays at once, whole – then the programme goes on',
-    ed: { entity: 'Station (any of its entities)', name: 'Name (optional)', hide_report: 'Hide “ad now” / “ad over” buttons', hide_details: 'Hide lead time and last decision', hide_song: 'Hide the “your song – now” button', image: 'Picture instead of the graphic (URL, e.g. /local/logo.png)',
+    ns_next: 'Skip the coming news', ns_in: 'in', ns_now: 'Skip the news', ns_asked: 'Being skipped …', ns_skipping: 'News skipped',
+    ed: { entity: 'Station (any of its entities)', name: 'Name (optional)', hide_report: 'Hide “ad now” / “ad over” buttons', hide_details: 'Hide lead time and last decision', hide_song: 'Hide the “your song – now” button', hide_news_skip: 'Hide the “skip the news” button', image: 'Picture instead of the graphic (URL, e.g. /local/logo.png)',
           keep_case: 'Keep ALL-CAPS titles as they are', title: 'Title (optional)' },
     cards: {
       station: ['RadioBlock: Station', 'One station: title, live, ad/replacement, rating, report, filter, lead, last decision'],
@@ -285,6 +287,7 @@ class RadioBlockStationCard extends RbInteractive {
         { name: 'hide_report', selector: { boolean: {} } },
         { name: 'hide_details', selector: { boolean: {} } },
         { name: 'hide_song', selector: { boolean: {} } },
+        { name: 'hide_news_skip', selector: { boolean: {} } },
         { name: 'keep_case', selector: { boolean: {} } },
       ],
       computeLabel: s => T(document.querySelector('home-assistant')?.hass).ed[s.name],
@@ -355,6 +358,7 @@ class RadioBlockStationCard extends RbInteractive {
     const rating = val(h, k.rating), dislike = nowAttr.in_dislike, live = nowAttr.live_title, reported = !!adAttr.reported;
     const wishOn = on(h, k.wish), wishTitle = st(h, k.wish)?.attributes?.title;
     const canRate = rating !== null && !ad && !rep && !wishOn;
+    const nsA = st(h, k.news)?.attributes || {}, nsSkipping = !!nsA.skipping;
 
     // what you hear: the replacement song while one runs, else the station's title
     const hearing = wishOn ? '♪ ' + (wishTitle || '…') : rep ? '♪ ' + rep : listen;
@@ -372,6 +376,8 @@ class RadioBlockStationCard extends RbInteractive {
         ? ` · ${t.since} <span class="since">${mmss((Date.now() - Date.parse(adAttr.started)) / 1000)}</span>` : ''}${src ? ` · ${esc(src)}` : ''}</span></div>`;
     } else if (dislike) {
       flag = `<div class="flag c-warn"><ha-icon icon="mdi:thumb-down"></ha-icon><span class="ell">${t.skipped}: ${esc(nice(dislike))}</span></div>`;
+    } else if (nsSkipping) {
+      flag = `<div class="flag c-news"><ha-icon icon="mdi:skip-forward"></ha-icon><span>${t.ns_skipping}</span></div>`;
     } else if (news) {
       flag = `<div class="flag c-news"><ha-icon icon="mdi:newspaper-variant-outline"></ha-icon><span>${t.news}</span></div>`;
     }
@@ -392,6 +398,14 @@ class RadioBlockStationCard extends RbInteractive {
       la.adjusting ? t.adjusting : null, la.underruns ? t.underruns(la.underruns) : null, la.output_ok === false ? t.out_off : null,
       la.cuts ? t.cuts(la.cuts, mmss(la.cut_seconds || 0)) : null].filter(Boolean).join(' · ');
     const dec = k.last_decision && val(h, k.last_decision) ? this.decisionHtml(h, k) : null;   // hidden while RadioBlock has none (or is older)
+
+    // "skip the news": with RadioBlock 0.7.0, while news are on the way or running (filter on, news kept)
+    const nsOn = !!k.news_skip && !cfg.hide_news_skip && (nsA.skippable || nsA.skip_asked || nsSkipping);
+    const nsAsked = !!(nsA.skip_asked || nsSkipping), nsAt = nsA.next_start ? Date.parse(nsA.next_start) : null;
+    const nsLeft = () => (nsAt ? Math.max(0, (nsAt - Date.now()) / 1000) : 0);
+    const nsLabel = nsAsked ? t.ns_asked : news || nsLeft() < 1 ? t.ns_now
+      : `${t.ns_next} (${t.ns_in} <span class="nsin">${mmss(nsLeft())}</span>)`;
+    const nsBtn = nsOn ? `<button class="act nskip" ${nsAsked || !nsA.skippable ? 'disabled' : ''}><ha-icon icon="mdi:skip-forward"></ha-icon><span>${nsLabel}</span></button>` : '';
 
     // "your song, now": only with a RadioBlock that has it (the station then has the "your song" sensor)
     const songOn = !!k.wish && !cfg.hide_song;
@@ -463,7 +477,7 @@ class RadioBlockStationCard extends RbInteractive {
       .info .k { font-size: 12px; line-height: 16px; } .info .v { font-size: 16px; line-height: 22px; }
       .info .s { font-size: 12px; line-height: 16px; white-space: normal; }
       .err { color: var(--error-color); font-size: 12px; }
-      .act.song { width: 100%; }
+      .act.song, .act.nskip { width: 100%; }
       .act.song.open { border-color: var(--primary-color); color: var(--primary-color); }
       .songp { display: flex; flex-direction: column; gap: 6px; }
       .search { all: unset; box-sizing: border-box; width: 100%; font-size: 14px; padding: 10px 12px; border-radius: 4px 4px 0 0;
@@ -499,6 +513,7 @@ class RadioBlockStationCard extends RbInteractive {
         <button class="act end" ${reported ? '' : 'disabled'}><ha-icon icon="mdi:check"></ha-icon>${t.ad_over}</button>` : ''}
         <button class="act flt"><ha-icon icon="${filter ? 'mdi:filter-remove-outline' : 'mdi:filter-outline'}"></ha-icon>${filter ? t.filter_turn_off : t.filter_turn_on}</button>
       </div>
+      ${nsBtn}
       ${songOn ? `<button class="act song ${this._songOpen ? 'open' : ''}" ${wishOn ? 'disabled' : ''}><ha-icon icon="mdi:music-note-plus"></ha-icon>${wishOn ? t.song_playing : t.song_now}</button>` : ''}
       ${songPanel}
       ${cfg.hide_details ? '' : `
@@ -518,6 +533,7 @@ class RadioBlockStationCard extends RbInteractive {
     this.bind('.rep', () => this.call('button', 'press', k.ad_start));
     this.bind('.end', () => this.call('button', 'press', k.ad_end));
     this.bind('.flt', () => this.call('switch', filter ? 'turn_off' : 'turn_on', k.filter));
+    this.bind('.nskip', () => this.call('button', 'press', k.news_skip));
     this.bind('.song', () => {
       this._songOpen = !this._songOpen; this._focusSong = this._songOpen; this.draw();
     });
@@ -532,9 +548,13 @@ class RadioBlockStationCard extends RbInteractive {
     }
     this.afterDraw();
     this.bind('[data-e]', el => this.moreInfo(el.dataset.e));
-    if (ad && adAttr.started) {
-      const el = this.shadowRoot.querySelector('.since'), t0 = Date.parse(adAttr.started);
-      this._tick = setInterval(() => { if (el) el.textContent = mmss((Date.now() - t0) / 1000); }, 1000);
+    const since = ad && adAttr.started ? this.shadowRoot.querySelector('.since') : null, t0 = since ? Date.parse(adAttr.started) : 0;
+    const nsin = this.shadowRoot.querySelector('.nsin');
+    if (since || nsin) {
+      this._tick = setInterval(() => {
+        if (since) since.textContent = mmss((Date.now() - t0) / 1000);
+        if (nsin) { if (nsLeft() < 1) this.draw(); else nsin.textContent = mmss(nsLeft()); }
+      }, 1000);
     }
   }
 }

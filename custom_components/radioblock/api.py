@@ -126,6 +126,10 @@ class RadioBlockApi:
     async def ad_end(self, sid: str) -> dict:
         return await self._request("POST", f"/api/stations/{sid}/ad/end")
 
+    async def news_skip(self, sid: str) -> dict:
+        """Skip the news running now, or the next ones, once (409 with RadioBlock's reason if there are none)."""
+        return await self._request("POST", f"/api/stations/{quote(sid)}/news/skip")
+
     async def song_search(self, query: str, limit: int = 40) -> list[dict]:
         """Songs of the fill folders and archives of all stations (the most complete recording of each title)."""
         data = await self._request("GET", "/api/songs/search?" + urlencode({"q": query, "limit": limit}))

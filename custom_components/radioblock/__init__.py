@@ -27,7 +27,7 @@ from .coordinator import (
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE,
              Platform.MEDIA_PLAYER]
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 _LOGGER = logging.getLogger(__name__)
 
 

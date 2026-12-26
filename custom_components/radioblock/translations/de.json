@@ -137,6 +137,9 @@
       "ad_end": {
         "name": "Werbung zu Ende"
       },
+      "news_skip": {
+        "name": "Nachrichten überspringen"
+      },
       "party_skip": {
         "name": "Nächster Song"
       },

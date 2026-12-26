@@ -150,6 +150,8 @@ The station's name with two chips – *Programme*, *Ad* or *News*, and *Filter o
 
 **Your song – now** opens a search over the songs of all stations (fill folders and archives); tap a hit and it plays at once, whole, then the programme goes on where it was. While it plays, the chip and the badge say *Your song* and the button is locked – one song at a time. The button needs a RadioBlock with this feature.
 
+**Skip the news** shows up once RadioBlock has detected news – already while they are still in the lead time, before they reach you, and until they are over: *Skip the coming news (in m:ss)*, then *Skip the news* while they run. One tap skips exactly these news once, like an ad: cut out if the lead time allows it, otherwise songs. Only for stations that keep their news, with the ad filter on (RadioBlock 0.7.0 or later).
+
 A second tap on the chosen rating takes it back. Tap the title, a chip or a line for its more-info dialog.
 
 | Option | Type | Default | What it does |
@@ -160,6 +162,7 @@ A second tap on the chosen rating takes it back. Tap the title, a chip or a line
 | `hide_report` | boolean | `false` | Hide **Ad now!** and **Ad over** |
 | `hide_details` | boolean | `false` | Hide the lead time and the last decision |
 | `hide_song` | boolean | `false` | Hide **Your song – now** |
+| `hide_news_skip` | boolean | `false` | Hide **Skip the news** |
 | `keep_case` | boolean | `false` | Keep ALL-CAPS titles as the station sends them |
 
 ### Overview card
@@ -210,12 +213,13 @@ Each station is a device; the names follow the language of Home Assistant.
 | Last decision | sensor | Replacement planned, ad cut out, extra song, replacement started, song skipped. Attributes: `text`, `time`, `title`, `program_bpm`, `song_bpm`, `factor`, `fade`, `pool` |
 | Cover | image | Cover of the title sent right now. Attributes: `title`, `has_cover` |
 | Ad | binary sensor | On while an ad runs. Attributes: `started`, `source`, `replacement`, `reported` |
-| News | binary sensor | On during the news |
+| News | binary sensor | On during the news. Attributes: `news_mode`, `next_start` (when the next news reach you), `skippable`, `skip_asked`, `skipping` |
 | Your song | binary sensor | On while a song chosen with *your song – now* plays. Attribute: `title` |
 | Stream connected | binary sensor | Connection to the source stream (diagnostic) |
 | Station on | switch | Switches the station on and off in RadioBlock. Stays available while the station is off |
 | Ad filter | switch | On = filter, off = bypass |
 | Report ad / Ad over | button | Report an ad from now on, and its end |
+| Skip news | button | Skip the news running now or coming next, once. Available only while there are news to skip |
 | Rating | select | 👍 good / 😐 okay / 👎 bad / – none for the song you hear |
 
 A device **RadioBlock** for the server adds *Replaced today*, *Cut today*, *Ads skipped today* (min), *Listeners* and *Problems*.
