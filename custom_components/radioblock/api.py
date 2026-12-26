@@ -86,6 +86,37 @@ class RadioBlockApi:
         await self._request("PUT", "/api/keys/settings", json={})
 
     # --- actions
+    async def settings(self) -> dict:
+        """All stations as configured, also those switched off (GET /api/stations lists only running ones)."""
+        return await self._request("GET", "/api/settings")
+
+    async def can_switch_stations(self) -> bool:
+        """Whether RadioBlock can switch a single station on and off (PATCH, new in RadioBlock 1b0d7e0).
+
+        Asks about a station that does not exist: a RadioBlock that knows PATCH answers 404 with its own
+        message, an older one refuses the method. Nothing changes either way."""
+        try:
+            await self._request("PATCH", "/api/settings/stations/ha-probe-0", json={"enabled": True})
+        except RadioBlockAuthError:          # writing needs a key: the switch will say so when used
+            return True
+        except RadioBlockMissing:            # 404 without a message: the route is not there
+            return False
+        except RadioBlockError as err:
+            if err.__cause__ is not None:    # not reachable: no answer yet
+                raise
+            return not str(err).startswith("HTTP ")    # 404 with RadioBlock's message: PATCH is there
+        return True
+
+    async def station_enabled(self, sid: str, enabled: bool) -> dict:
+        """Switch a station on or off. PATCH changes only this field; PUT would reset all the others."""
+        try:
+            return await self._request("PATCH", f"/api/settings/stations/{quote(sid)}", json={"enabled": enabled},
+                                       timeout=30)
+        except RadioBlockError as err:
+            if str(err) == "HTTP 405":
+                raise RadioBlockError("RadioBlock is too old to switch stations – please update it") from err
+            raise
+
     async def set_mode(self, sid: str, mode: str) -> dict:
         return await self._request("POST", f"/api/stations/{sid}/mode", json={"mode": mode})
 

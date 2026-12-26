@@ -68,7 +68,7 @@
 
 - 📻 **A device per station** – state, what you hear, what replaces the ads, lead time, news, ads and the last decision, each as an entity for your automations.
 - 🖼️ **Song covers** – the cover of what the stream sends right now, also of the replacement song, as an image entity that works away from home too.
-- 🎛️ **Control** – turn the ad filter on and off, report an ad and its end, rate the song you hear 👍 😐 👎.
+- 🎛️ **Control** – switch stations on and off, turn the ad filter on and off, report an ad and its end, rate the song you hear 👍 😐 👎.
 - 🎵 **Your song – now** – pick a song and it plays on the station at once, whole, with a crossfade in and out; the programme waits and goes on where it was. From the station card or as an action.
 - 🎉 **Party** – start and stop RadioBlock's party stream, skip, sleep timer, guest wishes (approve, decline, remove), add songs from its pool, energy curve, megamix and DJ announcements.
 - 🔊 **Speakers** – the Sonos and AirPlay speakers RadioBlock plays on, as media players: station as source, volume, Sonos groups (join, leave, group volume). Or *play only*: no queries to the speakers, actions only.
@@ -203,7 +203,7 @@ Each station is a device; the names follow the language of Home Assistant.
 
 | Entity | Type | What it shows |
 |---|---|---|
-| State | sensor | Starting, buffering, playing, underrun. Attributes: `mode`, `last_error`, `public_url` … |
+| State | sensor | Starting, start song, buffering, playing, underrun. Attributes: `mode`, `last_error`, `public_url`, `intro` (title of the start song) … |
 | Now playing | sensor | The title that reaches the listener. Attributes: `live_title` (live, before the lead time), `rating` |
 | Replacement | sensor | The song that runs instead of the ad (empty otherwise) |
 | Lead time | sensor (s) | How far behind the live stream you listen. Attributes: `target`, `min`, `max`, `adjusting`, `cuts` |
@@ -213,13 +213,14 @@ Each station is a device; the names follow the language of Home Assistant.
 | News | binary sensor | On during the news |
 | Your song | binary sensor | On while a song chosen with *your song – now* plays. Attribute: `title` |
 | Stream connected | binary sensor | Connection to the source stream (diagnostic) |
+| Station on | switch | Switches the station on and off in RadioBlock. Stays available while the station is off |
 | Ad filter | switch | On = filter, off = bypass |
 | Report ad / Ad over | button | Report an ad from now on, and its end |
 | Rating | select | 👍 good / 😐 okay / 👎 bad / – none for the song you hear |
 
 A device **RadioBlock** for the server adds *Replaced today*, *Cut today*, *Ads skipped today* (min), *Listeners* and *Problems*.
 
-A station you switch off in RadioBlock becomes unavailable; a new one shows up by itself.
+While a station is switched off, its entities are unavailable – except **Station on**, which switches it back on. A new station shows up by itself. Switching needs a RadioBlock that can change a single setting (PATCH, from 1b0d7e0 on); with an older one the switch is not there. Right after switching on, a station plays its start song (state *start song*) while its lead time fills, if one is set up.
 
 ### Party
 

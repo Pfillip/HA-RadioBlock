@@ -9,7 +9,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .api import RadioBlockError
 from .const import DOMAIN
-from .coordinator import PartyCoordinator, SpeakersCoordinator, StationsCoordinator, SummaryCoordinator
+from .coordinator import (
+    PartyCoordinator,
+    SpeakersCoordinator,
+    StationListCoordinator,
+    StationsCoordinator,
+    SummaryCoordinator,
+)
 
 
 async def api_call(request: Awaitable[Any]) -> Any:
@@ -46,6 +52,44 @@ class StationEntity(CoordinatorEntity[StationsCoordinator]):
     @property
     def available(self) -> bool:
         return super().available and self.sid in self.coordinator.data
+
+
+class StationListEntity(CoordinatorEntity[StationListCoordinator]):
+    """Part of a station's device that stays there while the station is switched off."""
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator: StationListCoordinator, sid: str, key: str) -> None:
+        super().__init__(coordinator)
+        self.sid = sid
+        hub = hub_id(coordinator)
+        self._attr_unique_id = f"{hub}:{sid}:{key}"
+        self._attr_translation_key = key
+        name = (coordinator.data or {}).get(sid, {}).get("name") or sid
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, f"{hub}:{sid}")}, name=name, manufacturer="RadioBlock", model="Sender",
+            configuration_url=coordinator.api.base)
+
+    @property
+    def listed(self) -> dict:
+        return (self.coordinator.data or {}).get(self.sid) or {}
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self.listed)
+
+
+def track_station_list(coordinator: StationListCoordinator, async_add_entities, make) -> None:
+    """Add entities for every configured station, running or not, now and later."""
+    known: set[str] = set()
+
+    def add_new() -> None:
+        new = [sid for sid in coordinator.data or {} if sid not in known]
+        if new:
+            known.update(new)
+            async_add_entities([e for sid in new for e in make(sid)])
+
+    add_new()
+    coordinator.config_entry.async_on_unload(coordinator.async_add_listener(add_new))
 
 
 class HubEntity(CoordinatorEntity[SummaryCoordinator]):

@@ -11,10 +11,11 @@ SCAN_INTERVAL_SUMMARY = 60      # seconds: today's numbers (heavier on the serve
 SCAN_INTERVAL_PARTY = 5         # seconds: the party stream (asks nothing outside RadioBlock)
 SCAN_INTERVAL_SPEAKERS = 30     # seconds: every look asks each speaker on the network; some stutter when asked often
 SCAN_INTERVAL_SPEAKER_LIST = 600  # seconds: "play only" needs just the names, and RadioBlock asks no speaker for them
+SCAN_INTERVAL_STATION_LIST = 30   # seconds: which stations are switched on (changes rarely; after a switch at once)
 
 CARD_URL = "/radioblock_static/radioblock-cards.js"
 
-STATES = ["starting", "buffering", "playing", "underrun"]
+STATES = ["starting", "intro", "buffering", "playing", "underrun"]
 
 RATING_OPTIONS = ["good", "okay", "bad", "none"]
 RATING_TO_API = {"good": 1, "okay": 0, "bad": -1, "none": None}

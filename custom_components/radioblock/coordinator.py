@@ -19,6 +19,7 @@ from .const import (
     SCAN_INTERVAL_PARTY,
     SCAN_INTERVAL_SPEAKER_LIST,
     SCAN_INTERVAL_SPEAKERS,
+    SCAN_INTERVAL_STATION_LIST,
     SCAN_INTERVAL_STATIONS,
     SCAN_INTERVAL_SUMMARY,
 )
@@ -57,6 +58,36 @@ class StationsCoordinator(DataUpdateCoordinator[dict[str, dict]]):
             for sid, ev in zip(out, found):
                 out[sid]["_decision"] = ev
         return out
+
+
+class StationListCoordinator(DataUpdateCoordinator[dict[str, dict] | None]):
+    """All stations as configured, also the ones switched off: {id: {"name", "enabled"}}.
+
+    None while RadioBlock cannot switch a single station (before 1b0d7e0): then there are no on/off switches."""
+
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, api: RadioBlockApi) -> None:
+        super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} station list",
+                         update_interval=timedelta(seconds=SCAN_INTERVAL_STATION_LIST))
+        self.api = api
+        self._ask_after = 0.0                    # when to ask again whether RadioBlock can switch stations
+
+    async def _async_update_data(self) -> dict[str, dict] | None:
+        try:
+            if self._ask_after is not None:
+                if time.monotonic() < self._ask_after:
+                    return None
+                if not await self.api.can_switch_stations():   # maybe RadioBlock is updated later
+                    self._ask_after = time.monotonic() + DECISIONS_RETRY
+                    return None
+                self._ask_after = None
+            data = await self.api.settings()
+        except RadioBlockAuthError as err:
+            raise ConfigEntryAuthFailed(str(err)) from err
+        except RadioBlockError as err:
+            raise UpdateFailed(str(err)) from err
+        rows = data.get("stations") if isinstance(data, dict) else None
+        return {s["id"]: {"name": s.get("name") or s["id"], "enabled": s.get("enabled", True) is not False}
+                for s in rows or [] if isinstance(s, dict) and s.get("id")}
 
 
 class SummaryCoordinator(DataUpdateCoordinator[dict]):

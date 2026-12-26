@@ -30,7 +30,7 @@ class StateSensor(StationEntity, SensorEntity):
         return {"station_id": self.sid, "mode": s.get("mode"), "replace": s.get("replace"),
                 "connected": s.get("connected"), "output_ok": s.get("output_ok"), "last_error": s.get("last_error"),
                 "underruns": s.get("underruns"), "public_url": s.get("public_url") or None,
-                "announcing": s.get("announcing")}
+                "announcing": s.get("announcing"), "intro": s.get("intro") or None}
 
 
 class NowPlayingSensor(StationEntity, SensorEntity):

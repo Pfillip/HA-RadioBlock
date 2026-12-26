@@ -1,4 +1,4 @@
-"""Switches: ad filter per station; the party stream and its settings."""
+"""Switches: station on/off and ad filter per station; the party stream and its settings."""
 from __future__ import annotations
 
 import time
@@ -16,7 +16,7 @@ from homeassistant.util import dt as dt_util
 from . import RadioBlockConfigEntry
 from .api import RadioBlockError
 from .const import DOMAIN
-from .entity import PartyEntity, StationEntity, api_call, track_stations
+from .entity import PartyEntity, StationEntity, StationListEntity, api_call, track_station_list, track_stations
 
 
 class FilterSwitch(StationEntity, SwitchEntity):
@@ -44,9 +44,35 @@ class FilterSwitch(StationEntity, SwitchEntity):
         await self._set("bypass")
 
 
+class StationOnSwitch(StationListEntity, SwitchEntity):
+    """The station runs (on) or is switched off in RadioBlock (off). Stays available while it is off."""
+    _attr_icon = "mdi:power"
+
+    def __init__(self, coordinator, sid):
+        super().__init__(coordinator, sid, "station_on")
+
+    @property
+    def is_on(self):
+        return bool(self.listed.get("enabled"))
+
+    async def _set(self, enabled: bool) -> None:
+        row = await api_call(self.coordinator.api.station_enabled(self.sid, enabled))
+        listed = {**self.listed, "enabled": row.get("enabled", True) is not False if isinstance(row, dict) else enabled}
+        self.coordinator.async_set_updated_data({**(self.coordinator.data or {}), self.sid: listed})
+        await self.coordinator.config_entry.runtime_data.stations.async_request_refresh()
+
+    async def async_turn_on(self, **kwargs):
+        await self._set(True)
+
+    async def async_turn_off(self, **kwargs):
+        await self._set(False)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry, async_add_entities: AddEntitiesCallback) -> None:
     c = entry.runtime_data.stations
     track_stations(c, async_add_entities, lambda sid: [FilterSwitch(c, sid)])
+    sl = entry.runtime_data.station_list
+    track_station_list(sl, async_add_entities, lambda sid: [StationOnSwitch(sl, sid)])
     party = entry.runtime_data.party
     if party.data is not None:
         async_add_entities([

@@ -52,6 +52,7 @@
         "name": "State",
         "state": {
           "starting": "Starting",
+          "intro": "Start song",
           "buffering": "Buffering",
           "playing": "Playing",
           "underrun": "Underrun"
@@ -110,6 +111,9 @@
       }
     },
     "switch": {
+      "station_on": {
+        "name": "Station on"
+      },
       "filter": {
         "name": "Ad filter"
       },

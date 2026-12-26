@@ -8,12 +8,12 @@
  *
  * The integration loads this file on every dashboard by itself; no resource needs to be added.
  */
-const RB_VERSION = '0.7.0';
+const RB_VERSION = '0.8.0';
 const DOMAIN = 'radioblock';
 
 const I18N = {
   de: {
-    state: { starting: 'Startet', buffering: 'Puffert', playing: 'Läuft', underrun: 'Aussetzer' },
+    state: { starting: 'Startet', intro: 'Start-Song', buffering: 'Puffert', playing: 'Läuft', underrun: 'Aussetzer' },
     offline: 'Offline', filter: 'Werbefilter', filter_off: 'Filter aus', news: 'Nachrichten',
     ad_replaced: 'Statt Werbung', ad_running: 'Werbung läuft', ad_quiet: 'Werbung, leise gestellt', since: 'seit',
     skipped: 'Übersprungen – schlecht bewertet', live: 'Live', live_tip: 'Läuft gerade live und kommt bei dir mit dem Vorlauf an',
@@ -42,7 +42,7 @@ const I18N = {
       stats: ['RadioBlock: Tageszahlen', 'Erspart, ersetzt, geschnitten, Hörer'] },
   },
   en: {
-    state: { starting: 'Starting', buffering: 'Buffering', playing: 'Playing', underrun: 'Underrun' },
+    state: { starting: 'Starting', intro: 'Start song', buffering: 'Buffering', playing: 'Playing', underrun: 'Underrun' },
     offline: 'Offline', filter: 'Ad filter', filter_off: 'Filter off', news: 'News',
     ad_replaced: 'Instead of ads', ad_running: 'Ad break', ad_quiet: 'Ad break, turned down', since: 'for',
     skipped: 'Skipped – rated bad', live: 'Live', live_tip: 'On air right now; reaches you after the lead time',

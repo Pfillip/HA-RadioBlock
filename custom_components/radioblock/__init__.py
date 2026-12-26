@@ -17,11 +17,17 @@ from homeassistant.helpers.typing import ConfigType
 from .api import RadioBlockApi, RadioBlockError
 from .const import CARD_URL, CONF_API_KEY, DOMAIN
 from . import services
-from .coordinator import PartyCoordinator, SpeakersCoordinator, StationsCoordinator, SummaryCoordinator
+from .coordinator import (
+    PartyCoordinator,
+    SpeakersCoordinator,
+    StationListCoordinator,
+    StationsCoordinator,
+    SummaryCoordinator,
+)
 
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.SWITCH, Platform.BUTTON, Platform.SELECT, Platform.IMAGE,
              Platform.MEDIA_PLAYER]
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -32,6 +38,7 @@ class RadioBlockData:
     summary: SummaryCoordinator
     party: PartyCoordinator
     speakers: SpeakersCoordinator
+    station_list: StationListCoordinator
 
 
 type RadioBlockConfigEntry = ConfigEntry[RadioBlockData]
@@ -95,6 +102,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -
     speakers = SpeakersCoordinator(hass, entry, api)         # data None: no speaker service set up
     await party.async_config_entry_first_refresh()
     await speakers.async_config_entry_first_refresh()
+    station_list = StationListCoordinator(hass, entry, api)  # data None: RadioBlock cannot switch stations yet
+    await station_list.async_refresh()                       # an extra: setup goes on even if this look fails
     entry.async_on_unload(speakers.cancel_later)
     if speakers.data is not None and speakers.play_only and not speakers.data.get("quiet"):
         try:                                                 # the option decides: RadioBlock asks no speaker
@@ -103,7 +112,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RadioBlockConfigEntry) -
         except RadioBlockError:
             _LOGGER.warning("Could not switch RadioBlock's speakers to play only", exc_info=True)
     _tidy_registry(hass, entry, speakers.play_only)
-    entry.runtime_data = RadioBlockData(api, stations, summary, party, speakers)
+    entry.runtime_data = RadioBlockData(api, stations, summary, party, speakers, station_list)
     for c in (speakers, stations):             # the actions' lists of stations and speakers follow RadioBlock
         entry.async_on_unload(c.async_add_listener(lambda: services.async_update_schemas(hass)))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
